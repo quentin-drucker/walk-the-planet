@@ -65,7 +65,9 @@ export class Walker {
       if (input.hold && this.vy < 0.4 && this.air > 0.22) { if (!this.gliding) { this.gliding = true; events.push({ type: 'open' }); } }
       else if (this.gliding && !input.hold) { this.gliding = false; events.push({ type: 'close' }); }
       this.vy -= g * (this.vy > 0 && !input.hold && !this.boosted ? 2.1 : this.vy < 0 ? 1.35 : 1) * dt;
-      if (this.gliding) this.vy += (Math.max(this.vy, -1.05) - this.vy) * (1 - Math.exp(-9 * dt));
+      const draft = this.gliding && this.world.life?.drafts.find((d) => this.near(d) < d.r && this.alt < d.h + d.top);
+      if (draft) { if (!this.lifted) { this.lifted = true; events.push({ type: 'lift' }); } this.vy += (3.6 - this.vy) * (1 - Math.exp(-6 * dt)) + g * 1.1 * dt; } // an open umbrella rides warm air
+      else { this.lifted = false; if (this.gliding) this.vy += (Math.max(this.vy, -1.05) - this.vy) * (1 - Math.exp(-9 * dt)); }
       this.alt += this.vy * dt;
     }
     if (this.buffer < 0.13 && (this.grounded || this.swimming || (this.air < 0.12 && this.vy <= 0))) {

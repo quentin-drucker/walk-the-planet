@@ -24,6 +24,8 @@ export const SECTIONS = [
     pick('weather', 'Weather', 'clear', { clear: 'Clear', rain: 'Rain', snow: 'Snow' }),
     range('clouds', 'Clouds', 0, 2, 0.05, 1),
     range('wind', 'Wind', 0, 2.5, 0.05, 1),
+    range('heavens', 'Shooting stars and asteroids', 0, 2, 0.05, 1),
+    range('life', 'Animals and drifting things', 0, 2, 0.05, 1),
     range('size', 'Planet size', 9, 18, 1, 12, (v) => `${Math.round(v * 2 * Math.PI)} m around`),
     range('sea', 'Sea level', -0.6, 0.6, 0.05, 0, (v) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(2) + ' m'),
     range('trees', 'Trees', 0, 2, 0.1, 1),
@@ -39,6 +41,7 @@ export const SECTIONS = [
   { id: 'camera', name: 'Camera', items: [
     range('distance', 'Distance', 4, 46, 0.5, 8.5, (v) => v.toFixed(1) + ' m'),
     range('fov', 'Field of view', 30, 75, 1, 46, (v) => v + '°'),
+    range('idle', 'Show the whole planet when idle', 0, 60, 1, 10, (v) => (v ? `after ${v} s` : 'Never')),
     range('turning', 'Look sensitivity', 0.3, 2.5, 0.05, 1, times),
     range('follow', 'Swing behind when walking', 0, 2, 0.05, 1),
     toggle('invert', 'Invert up and down', false),
@@ -46,6 +49,7 @@ export const SECTIONS = [
   { id: 'sound', name: 'Sound', items: [
     range('master', 'Overall volume', 0, 1, 0.01, 0.8), range('music', 'Music', 0, 1, 0.01, 0.6),
     range('ambience', 'Ambience', 0, 1, 0.01, 0.7), range('effects', 'Effects', 0, 1, 0.01, 0.8),
+    range('voices', 'Voices', 0, 1, 0.01, 0.8),
     pick('band', 'Instruments', 'auto', { auto: 'Match the look', piano: 'Felt piano', strings: 'Strings', marimba: 'Marimba', plucks: 'Plucked', musicbox: 'Music box', chip: 'Chiptune', harpsichord: 'Harpsichord' }),
   ] },
   { id: 'comfort', name: 'Comfort', items: [
