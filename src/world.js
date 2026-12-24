@@ -156,7 +156,7 @@ export class World {
     small('flower', 1.5 * flowers, 0.25, (g) => rnd() < 0.35 - g.damp * 0.9);
     this.solids = [...out.oak, ...out.pine, ...out.palm, ...out.rock, ...out.shroom, ...out.bush].filter((p) => p.kind !== 'bush' || p.r);
     const solid = (name, r, top, x = 0, z = 0) => { const s = this.sites[name], [t, b] = tangents(s.dir); this.solids.push({ kind: name, dir: offset(offset(s.dir, t, x, R), b, z, R), h: s.h, r, top }); };
-    solid('camp', 0.36, 0.3); solid('camp', 0.8, 1.2, -1.55, 0.2);
+    solid('camp', 0.36, 0.3); solid('camp', 0.8, 1.2, -1.55, -0.2); for (const x of [-0.25, 0.15, 0.55]) solid('camp', 0.14, 0.22, x, 0.95);
     solid('house', 1.0, 9); solid('mill', 0.72, 9); solid('light', 0.6, 9);
     // seven standing stones, each with a note
     this.chimes = Array.from({ length: 7 }, (_, i) => {

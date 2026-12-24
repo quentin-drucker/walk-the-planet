@@ -17,6 +17,7 @@ export const SECTIONS = [
     range('blur', 'Background blur', 0, 2, 0.05, 1),
   ] },
   { id: 'planet', name: 'Planet', items: [
+    { key: 'seed', name: 'Planet', type: 'seed', min: 1, max: 9999, value: 1 },
     range('hour', 'Time of day', 0, 24, 0.25, 9.5, (v) => `${Math.floor(v) % 12 || 12}:${String(Math.round((v % 1) * 60)).padStart(2, '0')} ${v % 24 < 12 ? 'am' : 'pm'}`),
     range('pace', 'Speed of time', 0, 4, 0.1, 1, (v) => (v ? times(v) : 'Stopped')),
     pick('season', 'Season', 'summer', { spring: 'Spring', summer: 'Summer', autumn: 'Autumn', winter: 'Winter' }),
@@ -61,7 +62,7 @@ export function clean(raw) {
   const s = defaults();
   for (const [k, i] of Object.entries(ITEMS)) {
     const v = raw?.[k];
-    if (i.type === 'range' ? Number.isFinite(v) && v >= i.min && v <= i.max : i.type === 'pick' ? typeof v === 'string' && Object.hasOwn(i.options, v) : i.type === 'color' ? /^#[0-9a-f]{6}$/i.test(v) : typeof v === 'boolean') s[k] = v;
+    if (i.type === 'seed' ? Number.isInteger(v) && v >= i.min && v <= i.max : i.type === 'range' ? Number.isFinite(v) && v >= i.min && v <= i.max : i.type === 'pick' ? typeof v === 'string' && Object.hasOwn(i.options, v) : i.type === 'color' ? /^#[0-9a-f]{6}$/i.test(v) : typeof v === 'boolean') s[k] = v;
   }
   return s;
 }
