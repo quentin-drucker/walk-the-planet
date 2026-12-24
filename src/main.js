@@ -22,7 +22,8 @@ const cam = { dir: V(0, 1, 0), look: V(0, 0, 1), pitch: 0.42, dist: 44, alt: 0, 
 const state = { live: false, fire: true, beam: true, spin: 0, wipe: 1, swoop: 0, scale: 1, near: null, target: null, rung: null, flying: [], shake: 0 };
 
 function makeWorld() { world = new World({ seed: s.seed, radius: s.size, sea: s.sea, trees: s.trees, grass: s.grass * (s.quality === 'low' ? 0.5 : 1), flowers: s.flowers }); }
-const homeDir = () => { const [t, b] = tangents(world.sites.camp.dir); return offset(offset(world.sites.camp.dir, t, 0.9, world.radius), b, -1.1, world.radius); };
+const toward = (from, to) => to.clone().addScaledVector(from, -to.dot(from)).normalize();
+const goHome = () => { const { camp, house } = world.sites, dir = offset(camp.dir, toward(camp.dir, house.dir), 2.3, world.radius); walker.place(world, dir, toward(dir, camp.dir).applyAxisAngle(dir, 0.28)); };
 function dress() { planet.build(world, s.look, s.quality === 'low'); planet.paint(s); material = planet.material('solid'); traveler.build(LOOK[s.look].family, material); planet.scene.add(traveler.root, traveler.scarf); }
 
 /** Keep the last picture and sweep the new one in over it. */
@@ -32,17 +33,17 @@ export function set(key, value, settled = true) {
   if (s[key] === value && !settled) return; const before = s[key]; s[key] = value; save(s);
   if (key === 'hour') clock.hour = value;
   if (key === 'look') { if (before !== value) { sweep(dress); music(); sound.play('look'); } }
-  else if (REBUILD.includes(key) || key === 'quality') { if (!settled) return; sweep(() => { const moved = key === 'seed'; makeWorld(); walker.place(world, moved ? homeDir() : walker.dir, walker.look); dress(); }); ui.stars(world.stars); if (key === 'quality') fit(); if (key === 'seed') sound.play('look'); }
+  else if (REBUILD.includes(key) || key === 'quality') { if (!settled) return; sweep(() => { makeWorld(); if (key === 'seed') goHome(); else walker.place(world, walker.dir, walker.look); dress(); }); ui.stars(world.stars); if (key === 'quality') fit(); if (key === 'seed') sound.play('look'); }
   else apply();
   ui.refresh();
 }
-function reset(to = defaults()) { const old = { ...s }; Object.assign(s, to); clock.hour = s.hour; save(s); sweep(() => { if (REBUILD.some((k) => old[k] !== s[k]) || old.quality !== s.quality) { makeWorld(); walker.place(world, old.seed !== s.seed ? homeDir() : walker.dir, walker.look); } dress(); }); fit(); apply(); music(); ui.stars(world.stars); ui.refresh(); return old; }
+function reset(to = defaults()) { const old = { ...s }; Object.assign(s, to); clock.hour = s.hour; save(s); sweep(() => { if (REBUILD.some((k) => old[k] !== s[k]) || old.quality !== s.quality) { makeWorld(); if (old.seed !== s.seed) goHome(); else walker.place(world, walker.dir, walker.look); } dress(); }); fit(); apply(); music(); ui.stars(world.stars); ui.refresh(); return old; }
 function music() { sound.band = s.band === 'auto' ? LOOK[s.look].band : s.band; }
 function apply() { planet.paint(s); camera.fov = s.fov; camera.updateProjectionMatrix(); sound.volumes({ master: s.master, music: s.music, ambience: s.ambience, effects: s.effects }); music(); }
 
 function fit() {
   const w = innerWidth, h = innerHeight, most = { low: 0.8, medium: 1.25, high: 2, auto: 1.75 }[s.quality], ratio = Math.min(devicePixelRatio, most) * state.scale; renderer.setPixelRatio(ratio); renderer.setSize(w, h, false);
-  pipe.size(Math.max(2, Math.floor(w * ratio)), Math.max(2, Math.floor(h * ratio)), s.quality === 'low' ? 0 : 4); camera.aspect = w / h; camera.updateProjectionMatrix();
+  if (pipe.size(Math.max(2, Math.floor(w * ratio)), Math.max(2, Math.floor(h * ratio)), s.quality === 'low' ? 0 : 4)) state.wipe = 1; camera.aspect = w / h; camera.updateProjectionMatrix();
   const size = s.quality === 'low' ? 2048 : 4096, sh = planet.sun.shadow; if (sh.mapSize.x !== size) { sh.mapSize.set(size, size); sh.map?.dispose(); sh.map = null; }
 }
 
@@ -112,10 +113,10 @@ function burst(up, n, color, power) { const p = feet(), [t, b] = tangents(up); f
 // ---------------------------------------------------------------- every frame
 let last = 0, slow = 0, seen = 0, smokeAt = 0, hud = 0;
 function tick(now) {
-  requestAnimationFrame(tick); const raw = Math.min(0.25, (now - last) / 1000); last = now; if (window.__hold) return; frame(Math.min(0.05, raw)); pace(raw);
+  requestAnimationFrame(tick); const raw = Math.min(0.25, Math.max(0, (now - last) / 1000)); /* a slow change can leave `last` ahead of this frame's timestamp */ last = now; if (window.__hold) return; frame(Math.min(0.05, raw)); pace(raw);
 }
 function pace(raw) { // sharper when there is time to spare, softer when there is not
-  if (s.quality !== 'auto' || document.hidden || raw <= 0) return; slow += raw; seen++; if (slow < 1.5) return; const ms = (slow / seen) * 1000; slow = seen = 0; const was = state.scale; if (ms > 23 && was > 0.5) state.scale = Math.max(0.5, was - 0.12); else if (ms < 17.4 && was < 1 && (state.calmFor = (state.calmFor ?? 0) + 1) > 6) { state.scale = Math.min(1, was + 0.08); state.calmFor = 0; } if (state.scale !== was) fit();
+  if (s.quality !== 'auto' || document.hidden || raw <= 0 || !state.warm) return; slow += raw; seen++; if (slow < 1.5) return; const ms = (slow / seen) * 1000; slow = seen = 0; const was = state.scale; if (ms > 23 && was > 0.5) state.scale = Math.max(0.5, was - 0.12); else if (ms < 17.4 && was < 1 && (state.calmFor = (state.calmFor ?? 0) + 1) > 6) { state.scale = Math.min(1, was + 0.08); state.calmFor = 0; } if (state.scale !== was) fit();
 }
 
 export function frame(dt) {
@@ -128,19 +129,19 @@ export function frame(dt) {
   walker.lamp = traveler.lantern.getWorldPosition(V()); state.spin *= Math.exp(-dt * 0.55);
 
   traveler.update(dt, walker, { frames: LOOK[s.look].frames ?? 0, time, wind: s.wind, calm: s.calm });
-  view(dt); planet.u.uPlayer.value.copy(feet()); planet.update(dt, s, { hour: clock.hour, camera, walker, fire: state.fire, beamOn: state.beam, spin: state.spin }); if (state.live) world_(dt, time);
+  view(dt); planet.u.uPlayer.value.copy(feet()); planet.update(dt, s, { gate: state.live ? 1 - smooth(0, 0.8, state.swoop) : 1, hour: clock.hour, camera, walker, fire: state.fire, beamOn: state.beam, spin: state.spin }); if (state.live) world_(dt, time);
   state.wipe = Math.min(1, state.wipe + dt / 0.95); const w = state.wipe; pipe.draw(planet.scene, camera, s, { focus: cam.focus, time, wipe: w >= 1 ? 1 : w * w * (3 - 2 * w) });
   if (state.saveAt && performance.now() > state.saveAt) { state.saveAt = 0; save(s); }
 }
 
 function view(dt) {
   const k = (r) => 1 - Math.exp(-r * dt), R = world.radius; let far = s.distance, pitch = cam.pitch;
-  if (!state.live) { far = R * 3.75; pitch = 0.25; if (!s.calm) walker.turn(dt * 0.1); cam.dist = far; } else if (state.swoop < 1) { state.swoop = Math.min(1, state.swoop + dt / (s.calm ? 0.6 : 2.6)); const e = 1 - (1 - state.swoop) ** 3; cam.dist = cam.from + (far - cam.from) * e; pitch = 0.25 + (cam.pitch - 0.25) * e; } else cam.dist += (far - cam.dist) * k(8);
+  if (!state.live) { far = R * 3.75 * Math.max(1, 0.92 / camera.aspect); pitch = 0.25; if (!s.calm) walker.turn(dt * 0.1); cam.dist = far; } else if (state.swoop < 1) { state.swoop = Math.min(1, state.swoop + dt / (s.calm ? 0.6 : 2.6)); const e = 1 - (1 - state.swoop) ** 3; cam.dist = cam.from + (far - cam.from) * e; pitch = 0.25 + (cam.pitch - 0.25) * e; } else cam.dist += (far - cam.dist) * k(8);
   cam.dir.lerp(walker.dir, k(13)).normalize(); cam.look.lerp(walker.look, k(16)); cam.look.addScaledVector(cam.dir, -cam.look.dot(cam.dir)).normalize(); cam.alt += (walker.alt - cam.alt) * k(walker.grounded ? 9 : 5);
   const out = smooth(R * 0.9, R * 2.6, cam.dist), target = cam.dir.clone().multiplyScalar((R + cam.alt + 0.72 + cam.dist * 0.035) * (1 - out)), up = cam.dir, eye = target.clone().addScaledVector(cam.look, -Math.cos(pitch) * cam.dist).addScaledVector(up, Math.sin(pitch) * cam.dist);
   const d = eye.clone().normalize(), least = R + Math.max(world.sea, world.height(d)) + 0.35; if (eye.length() < least) eye.setLength(least); state.shake *= Math.exp(-dt * 9); if (state.shake > 0.001) eye.addScaledVector(up, Math.sin(planet.time * 60) * state.shake);
   camera.position.copy(eye); camera.up.copy(up); camera.lookAt(target); camera.near = Math.max(0.08, cam.dist * 0.02); camera.far = cam.dist + R * 2.4 + 30; cam.focus = eye.distanceTo(cam.dir.clone().multiplyScalar(R + cam.alt + 0.5)); if (out > 0.5) cam.focus = eye.length() - R * 0.75;
-  const side = state.live ? 1 - smooth(0, 1, state.swoop) : 1; if (side > 0.001) { const wide = innerWidth > innerHeight * 1.05; camera.setViewOffset(innerWidth, innerHeight, wide ? -innerWidth * 0.19 * side : 0, wide ? 0 : -innerHeight * 0.13 * side, innerWidth, innerHeight); } else if (camera.view) camera.clearViewOffset(); camera.updateProjectionMatrix(); camera.updateMatrixWorld();
+  const side = state.live ? 1 - smooth(0, 1, state.swoop) : 1; if (side > 0.001) { const wide = innerWidth > innerHeight * 1.05; camera.setViewOffset(innerWidth, innerHeight, wide ? -innerWidth * 0.19 * side : 0, wide ? 0 : -innerHeight * 0.17 * side, innerWidth, innerHeight); } else if (camera.view) camera.clearViewOffset(); camera.updateProjectionMatrix(); camera.updateMatrixWorld();
 }
 
 function world_(dt, time) { // what the traveler is close to
@@ -154,12 +155,22 @@ function world_(dt, time) { // what the traveler is close to
     sound.listen(hud, { shore: Math.max(wet, h < world.sea ? 1 : 0), height: Math.max(0, h), day: smooth(-0.15, 0.2, e), wood: Math.min(1, wood), fire: state.fire ? smooth(5.5, 0.8, dist(S.camp.dir)) : 0, rain: s.weather === 'rain' ? 1 : 0, snow: s.weather === 'snow' ? 1 : 0, speed: walker.speed, glide: walker.gliding ? 1 : 0, wind: s.wind, far: smooth(14, 44, cam.dist), lamp: state.beam ? smooth(4, 1, dist(S.light.dir)) * 0.2 : 0 }); sound.mood.pace = clamp((walker.speed - 2) / 3); ui.clock(clock.hour); }
 }
 
+/** Get the other looks ready while the title is up. First draws can hitch, so they stop once the walk begins. */
+async function prepare() {
+  const rest = (ms) => new Promise((r) => setTimeout(r, ms));
+  try {
+    for (const look of Object.keys(LOOK)) if (look !== s.look) {
+      renderer.setRenderTarget(pipe.scene); const ready = planet.warm(look, camera); renderer.setRenderTarget(null); const draws = [...await ready, ...await pipe.warm(LOOK[look].id)];
+      for (const draw of draws) { await rest(70); if (state.live) break; renderer.setRenderTarget(pipe.scene); draw(); renderer.setRenderTarget(null); }
+    }
+  } catch (e) { console.warn('Some looks could not be prepared ahead of time; they still work.', e); } finally { state.warm = true; }
+}
 export const touchJump = (down) => { input.touchJump = down; if (down) input.jump = true; ui.used('jump'); };
 
 try {
   renderer = new THREE.WebGLRenderer({ canvas: $view, antialias: false, powerPreference: 'high-performance' }); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
-  planet = new Planet(renderer); pipe = new Pipeline(renderer); traveler = new Traveler(null); makeWorld(); walker = new Walker(world, homeDir()); dress();
-  walker.lamp = V(); cam.dir.copy(walker.dir); cam.look.copy(walker.look); cam.alt = walker.alt; fit(); apply(); addEventListener('resize', fit); ui.stars(world.stars); ui.ready(); last = performance.now(); requestAnimationFrame(tick);
+  planet = new Planet(renderer); pipe = new Pipeline(renderer, planet.u.uNoise.value); traveler = new Traveler(null); makeWorld(); walker = new Walker(world, world.sites.camp.dir); goHome(); dress();
+  walker.lamp = V(); cam.dir.copy(walker.dir); cam.look.copy(walker.look); cam.alt = walker.alt; fit(); apply(); addEventListener('resize', fit); ui.stars(world.stars); ui.ready(); last = performance.now(); requestAnimationFrame(tick); prepare();
   $view.addEventListener('webglcontextlost', (e) => { e.preventDefault(); ui.fail('The graphics card stopped responding. Reload the page to carry on.'); });
 } catch (e) { console.error(e); ui.fail('The planet could not be drawn. Check that your browser supports WebGL 2 and that hardware acceleration is on, then reload.'); }
 if (import.meta.env.DEV) window.toy = { s, set, reset, state, cam, clock, sound, frame, plant, V, get world() { return world; }, get walker() { return walker; }, get planet() { return planet; }, get traveler() { return traveler; }, renderer, camera, pipe };

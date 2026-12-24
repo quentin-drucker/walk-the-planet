@@ -5,12 +5,12 @@ const hz = (m) => 440 * 2 ** ((m - 69) / 12), clamp = (x, a = 0, b = 1) => Math.
 // partials: [ratio, level, decay seconds]
 const BANDS = {
   piano: { wave: 'sine', parts: [[1, 1, 2.6], [2, 0.34, 1.5], [3, 0.12, 0.8], [4.01, 0.05, 0.5]], attack: 0.012, cut: 1900, thump: 0.12, wet: 0.45, level: 0.3 },
-  strings: { wave: 'sawtooth', parts: [[1, 0.42, 3], [1.004, 0.42, 3], [0.5, 0.2, 3]], attack: 0.32, cut: 1150, hold: 1, wet: 0.7, level: 0.17 },
+  strings: { wave: 'sawtooth', parts: [[1, 0.42, 3], [1.004, 0.42, 3], [0.5, 0.2, 3]], attack: 0.32, cut: 1150, hold: 1, wet: 0.7, level: 0.24 },
   marimba: { wave: 'sine', parts: [[1, 1, 0.75], [3.93, 0.28, 0.16], [9.2, 0.08, 0.05]], attack: 0.003, cut: 6000, thump: 0.2, wet: 0.25, level: 0.36 },
-  plucks: { wave: 'triangle', parts: [[1, 1, 0.9], [2, 0.42, 0.45], [3, 0.2, 0.25]], attack: 0.004, cut: 2300, thump: 0.25, wet: 0.3, level: 0.33 },
-  musicbox: { wave: 'sine', parts: [[1, 0.8, 1.9], [2.76, 0.24, 0.7], [5.4, 0.1, 0.25]], attack: 0.002, cut: 9000, up: 12, wet: 0.55, level: 0.2 },
-  chip: { wave: 'square', parts: [[1, 0.5, 0.5], [2, 0.14, 0.2]], attack: 0.002, cut: 5200, wet: 0.1, level: 0.13 },
-  harpsichord: { wave: 'sawtooth', parts: [[1, 0.42, 1.1], [2, 0.34, 0.7], [4, 0.1, 0.3]], attack: 0.002, cut: 5200, low: 260, wet: 0.35, level: 0.17 },
+  plucks: { wave: 'triangle', parts: [[1, 1, 0.9], [2, 0.42, 0.45], [3, 0.2, 0.25]], attack: 0.004, cut: 2300, thump: 0.25, wet: 0.3, level: 0.42 },
+  musicbox: { wave: 'sine', parts: [[1, 0.8, 1.9], [2.76, 0.24, 0.7], [5.4, 0.1, 0.25]], attack: 0.002, cut: 9000, up: 12, wet: 0.55, level: 0.27 },
+  chip: { wave: 'square', parts: [[1, 0.5, 0.5], [2, 0.14, 0.2]], attack: 0.002, cut: 5200, wet: 0.1, level: 0.16 },
+  harpsichord: { wave: 'sawtooth', parts: [[1, 0.42, 1.1], [2, 0.34, 0.7], [4, 0.1, 0.3]], attack: 0.002, cut: 5200, low: 260, wet: 0.35, level: 0.24 },
 };
 // root, chord tones above it, and the melody notes that sit well on it
 const DAY = [[50, [0, 7, 14, 16, 21]], [47, [0, 7, 10, 15, 19]], [43, [0, 7, 11, 16, 21]], [45, [0, 7, 14, 17, 21]], [50, [0, 7, 14, 16, 21]], [54, [0, 7, 10, 15, 19]], [43, [0, 7, 14, 16, 23]], [45, [0, 7, 12, 14, 16]]];
@@ -34,7 +34,7 @@ export class Sound {
     document.addEventListener('visibilitychange', () => { if (document.hidden) c.suspend(); else if (this.on) { c.resume(); this.next = c.currentTime + 0.2; } });
   }
   mute(m) { this.on = !m; this.volumes(); }
-  volumes(levels = this.levels) { this.levels = levels; if (!this.ctx) return; const t = this.ctx.currentTime, set = (n, v) => n.gain.setTargetAtTime(v, t, 0.06); set(this.master, this.on ? levels.master ** 1.5 * 1.3 : 0); set(this.music, levels.music ** 1.5 * 1.25); set(this.ambience, levels.ambience ** 1.5 * 1.2); set(this.effects, levels.effects ** 1.5 * 1.3); }
+  volumes(levels = this.levels) { this.levels = levels; if (!this.ctx) return; const t = this.ctx.currentTime, set = (n, v) => n.gain.setTargetAtTime(v, t, 0.06); set(this.master, this.on ? levels.master ** 1.5 * 1.3 : 0); set(this.music, levels.music ** 1.5 * 1.25); set(this.ambience, levels.ambience ** 1.5 * 2.4); set(this.effects, levels.effects ** 1.5 * 1.3); }
 
   // ---------- instruments ----------
   voice(t, midi, vel = 1, dur = 0.5, band = this.band, to = this.music, hall = this.hall, pan = 0) {
@@ -67,16 +67,16 @@ export class Sound {
   // ---------- the air around you ----------
   listen(dt, { shore = 0, height = 0, day = 1, wood = 0, fire = 0, rain = 0, snow = 0, speed = 0, glide = 0, wind = 1, far = 0, lamp = 0 }) {
     if (!this.ctx || !this.on || this.ctx.state !== 'running') return; const t = this.ctx.currentTime, b = this.beds, set = (n, v) => n.gain.setTargetAtTime(v, t, 0.35); this.mood.day = day; this.clock = (this.clock ?? 0) + dt; const swell = 0.55 + 0.45 * Math.sin(this.clock * 0.75) * Math.sin(this.clock * 0.31 + 1), near = 1 - far * 0.8;
-    set(b.wind, (0.02 + 0.055 * clamp(height / 3) + 0.05 * far) * wind * (0.7 + 0.3 * Math.sin(this.clock * 0.43)) + 0.015 * snow); b.wind.f.setTargetAtTime(330 + 240 * wind * (0.5 + 0.5 * Math.sin(this.clock * 0.27)) + height * 60, t, 0.8); set(b.sea, 0.27 * shore * swell * near); set(b.wash, 0.034 * shore * swell * swell * near); set(b.rain, 0.045 * rain * near); set(b.drip, 0.03 * rain * near); set(b.fire, 0.16 * fire * near); set(b.rush, glide * (0.03 + speed * 0.009)); b.rush.f.setTargetAtTime(500 + speed * 110, t, 0.2); set(b.beam, 0.5 * lamp * near);
+    set(b.wind, (0.07 + 0.09 * clamp(height / 3) + 0.05 * far) * wind * (0.7 + 0.3 * Math.sin(this.clock * 0.43)) + 0.015 * snow); b.wind.f.setTargetAtTime(330 + 240 * wind * (0.5 + 0.5 * Math.sin(this.clock * 0.27)) + height * 60, t, 0.8); set(b.sea, 0.27 * shore * swell * near); set(b.wash, 0.034 * shore * swell * swell * near); set(b.rain, 0.045 * rain * near); set(b.drip, 0.03 * rain * near); set(b.fire, 0.16 * fire * near); set(b.rush, glide * (0.03 + speed * 0.009)); b.rush.f.setTargetAtTime(500 + speed * 110, t, 0.2); set(b.beam, 0.5 * lamp * near);
     const chance = (rate) => Math.random() < rate * dt, to = this.ambience;
     if (chance(fire * 13)) this.hiss(t, { f: 1500 + Math.random() * 3800, q: 2.5, level: 0.05 + Math.random() * 0.13 * fire, decay: 0.006 + Math.random() * 0.012, to });
     if (chance(rain * 9)) this.tone(t, { f: 900 + Math.random() * 1500, to2: 500, glide: 0.03, level: 0.009, decay: 0.012, pan: Math.random() * 2 - 1, to });
     if (chance(day * (0.12 + wood * 0.42) * (1 - rain) * near * (1 - snow))) this.bird(t);
-    if (chance((1 - day) * 1.5 * (1 - rain) * (1 - snow) * near)) { const f = 4100 + Math.floor(Math.random() * 3) * 260, p = Math.random() * 1.6 - 0.8; for (let i = 0; i < 4; i++) this.tone(t + i * 0.048, { f, level: 0.0085, decay: 0.011, pan: p, to }); }
+    if (chance((1 - day) * 1.5 * (1 - rain) * (1 - snow) * near)) { const f = 4100 + Math.floor(Math.random() * 3) * 260, p = Math.random() * 1.6 - 0.8; for (let i = 0; i < 4; i++) this.tone(t + i * 0.048, { f, level: 0.022, decay: 0.011, pan: p, to }); }
     if (chance((1 - day) * 0.05 * wood)) for (const [d, l] of [[0, 1], [0.42, 0.8], [0.6, 0.7]]) this.tone(t + d, { f: 392, to2: 360, glide: 0.2, level: 0.03 * l, attack: 0.05, decay: 0.08, pan: 0.5, wet: 0.6, to });
     if (chance(shore * day * 0.07)) for (let i = 0; i < 3; i++) this.tone(t + i * 0.24, { f: 1250, to2: 820, glide: 0.17, type: 'triangle', level: 0.018, attack: 0.03, decay: 0.05, pan: -0.5, wet: 0.5, to });
   }
-  bird(t) { const p = Math.random() * 1.8 - 0.9, base = 2200 + Math.random() * 1900, n = 2 + Math.floor(Math.random() * 5), kind = Math.random(); for (let i = 0; i < n; i++) { const f = base * (kind < 0.4 ? 1 + 0.1 * i : kind < 0.7 ? (i % 2 ? 1.24 : 1) : 1 - 0.06 * i); this.tone(t + i * (0.09 + kind * 0.08), { f, to2: f * (kind < 0.5 ? 1.32 : 0.74), glide: 0.055, level: 0.02, attack: 0.008, decay: 0.022, pan: p, wet: 0.5, to: this.ambience }); } }
+  bird(t) { const p = Math.random() * 1.8 - 0.9, base = 2200 + Math.random() * 1900, n = 2 + Math.floor(Math.random() * 5), kind = Math.random(); for (let i = 0; i < n; i++) { const f = base * (kind < 0.4 ? 1 + 0.1 * i : kind < 0.7 ? (i % 2 ? 1.24 : 1) : 1 - 0.06 * i); this.tone(t + i * (0.09 + kind * 0.08), { f, to2: f * (kind < 0.5 ? 1.32 : 0.74), glide: 0.055, level: 0.045, attack: 0.008, decay: 0.022, pan: p, wet: 0.5, to: this.ambience }); } }
 
   // ---------- things you do ----------
   play(name, o = {}) {

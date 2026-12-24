@@ -1,6 +1,6 @@
 // The interface: seven little planets to choose a look, one settings panel, and hints that leave once they are learned.
 import '@fontsource/averia-serif-libre/400.css'; import '@fontsource/averia-serif-libre/700.css'; import '@fontsource-variable/hanken-grotesk'; import '@fontsource-variable/baloo-2'; import '@fontsource-variable/fredoka'; import '@fontsource/londrina-solid/400.css'; import '@fontsource/overlock/400.css'; import '@fontsource/overlock/700.css'; import '@fontsource-variable/pixelify-sans'; import '@fontsource/im-fell-english/400.css';
-import { SECTIONS, ITEMS, LOOKS, defaults } from './settings.js';
+import { SECTIONS, ITEMS, LOOKS } from './settings.js';
 import { touchJump } from './main.js';
 
 const el = (tag, props = {}, ...kids) => { const [t, ...c] = tag.split('.'), e = document.createElement(t); if (c.length) e.className = c.join(' '); for (const [k, v] of Object.entries(props)) if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else if (v === true) e.setAttribute(k, ''); else if (v !== false && v != null) e.setAttribute(k, v); e.append(...kids.flat().filter((k) => k != null)); return e; };
@@ -56,8 +56,8 @@ export class UI {
   reset() { const old = this.app.reset(); this.app.sound.play('reset'); this.say('Everything is back to default.', 8000, ['Undo', () => { this.app.reset(old); this.say('Your settings are back.'); }]); }
 
   refresh() {
-    const { s } = this.app, d = defaults(); document.body.dataset.look = s.look; for (const k in this.fields) this.fields[k].sync(s[k]);
-    for (const b of this.root.querySelectorAll('.look')) { const on = b.dataset.k === s.look; b.setAttribute('aria-checked', on); b.tabIndex = on ? 0 : -1; } this.resetBtn.classList.toggle('idle', Object.keys(d).every((k) => s[k] === d[k])); this.hints.hidden = !s.hints;
+    const { s } = this.app; document.body.dataset.look = s.look; for (const k in this.fields) this.fields[k].sync(s[k]);
+    for (const b of this.root.querySelectorAll('.look')) { const on = b.dataset.k === s.look; b.setAttribute('aria-checked', on); b.tabIndex = on ? 0 : -1; } this.hints.hidden = !s.hints;
   }
   clock(h) { if (this.open && this.tabs.planet.getAttribute('aria-selected') === 'true') this.fields.hour.sync(Math.min(24, Math.round(h * 4) / 4)); }
 

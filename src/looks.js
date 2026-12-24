@@ -13,16 +13,16 @@ export const LOOK = {
     id: 0, family: 'leaf', band: 'piano', grass: { blades: 5, width: 0.055, tall: 0.24, copies: 2 },
     paint: paint(`8fb45a b9bd62 5e9355 ecd3a0 cfa873 94909c f5f3f4 7fae52 a9bf5a 3f7d63 80604f a5754f f3e6cd c4604f a3a1a8 d9584c f7eddb f08a86 f6d169 a88bd0 e8b23a d1493f f2c9a4 3a3340 c9a45c ffdf94 e9d9b4 fff6ea 79ab57 4f8fa3 ffe08a ff9a4d`),
     water: ['#2f7f95', '#7cc9bd', '#f7fbf2'],
-    sky: { top: '#6fb3cf', low: '#f6e6c6', dusk: '#f59a6c', night: '#232a56', nightLow: '#5a4f86', space: '#2c3158' },
+    sky: { top: '#4fa6d2', low: '#e6f0dc', dusk: '#f59a6c', night: '#232a56', nightLow: '#5a4f86', space: '#2c3158' },
     light: { sun: '#fff0d0', power: 0.92, day: '#8fa3cf', night: '#39427f', dusk: '#ff9c62' },
     post: { ao: 0.35, bloom: 0.35, blur: 0, vignette: 0.22 },
   },
   realistic: {
     id: 1, family: 'leaf', band: 'strings', grass: { blades: 9, width: 0.026, tall: 0.24, copies: 3 }, film: true, fine: true,
-    paint: paint(`4f6a26 7d7a3a 34501f c9b48c 7a6248 77736c eef2f7 47662a 5f7a30 27452c 4d3b2d 7a5a3e d8d0c0 8c4433 85827c a5281f e4dccb d4607a e6c04a 7d62b5 c98f1f b0302a d9a888 1d1a1c b08d4a ffca78 b8a98a ffffff 5a7a34 2d6276 ffd566 ff7a28`),
+    paint: paint(`5b7a2c 8a8a42 3f6126 d3c09a 86735c 87827a eef2f7 68923a 86a546 45744a 5e4937 7a5a3e d8d0c0 8c4433 85827c a5281f e4dccb d4607a e6c04a 7d62b5 c98f1f b0302a d9a888 1d1a1c b08d4a ffca78 b8a98a ffffff 5a7a34 2d6276 ffd566 ff7a28`),
     water: ['#0b3344', '#2f8c8a', '#eef6f5'],
     sky: { top: '#2f6fb4', low: '#bcd6e6', dusk: '#ff8a4a', night: '#04060f', nightLow: '#101a33', space: '#010208' },
-    light: { sun: '#fff1dc', power: 3.1, day: '#6d8fc4', night: '#131d3a', dusk: '#ff7a36' },
+    light: { sun: '#fff1dc', power: 3.1, day: '#7d9bcb', night: '#26355f', dusk: '#ff7a36' },
     post: { ao: 0.95, bloom: 0.55, blur: 0.8, vignette: 0.3 },
   },
   cartoon: {
@@ -45,7 +45,7 @@ export const LOOK = {
     id: 4, family: 'facet', band: 'musicbox', flat: true, coarse: true, grass: { blades: 2, width: 0.13, tall: 0.22, copies: 1 },
     paint: paint(`6fae7a a9bf6b 3f8a70 f1d9a8 d9a072 8d93a8 fbf8f1 4c9a78 86b86a 2f6f70 8a6350 b98058 f7eedd e0604f a7abba e2574c fbf5e8 f08fa0 f4c64f 8f86cf efb23f d84f4a f3cba8 33324a d2ac5c ffe3a0 ee9d5a ffffff 5fae7f 3c86a8 ffd75a f58a45`),
     water: ['#2f6f9c', '#5aa7c4', '#f4f8f5'],
-    sky: { top: '#7fc0cf', low: '#fbe9cf', dusk: '#f3a27c', night: '#27305e', nightLow: '#54548f', space: '#27305e' },
+    sky: { top: '#5cb2cf', low: '#e3f1ea', dusk: '#f3a27c', night: '#27305e', nightLow: '#54548f', space: '#27305e' },
     light: { sun: '#fff6e4', power: 1.0, day: '#9aa6cc', night: '#454c8a', dusk: '#ffa877' },
     post: { ao: 1, bloom: 0.1, blur: 0.25, vignette: 0.12 },
   },
@@ -68,10 +68,10 @@ export const LOOK = {
 };
 
 const SEASON = {
-  spring: { leaf: ['#f3a9bd', 0.55], leaf2: ['#c5df83', 0.5], grass: ['#a5d468', 0.3], grassDry: ['#b9d86a', 0.4] },
+  spring: { leaf: ['#f58fb1', 0.88], leaf2: ['#c5df83', 0.5], grass: ['#a5d468', 0.3], grassDry: ['#b9d86a', 0.4] },
   summer: {},
   autumn: { leaf: ['#d9702c', 0.8], leaf2: ['#e3a72f', 0.8], grass: ['#b39a48', 0.45], grassDry: ['#c79a4a', 0.5], grassDeep: ['#8f7a3a', 0.45], palm: ['#a99a48', 0.3] },
-  winter: { leaf: ['#e6eef4', 0.7], leaf2: ['#dfe9f1', 0.75], pine: ['#dbe7ee', 0.35], grass: ['#eef3f7', 0.8], grassDry: ['#e9eff4', 0.8], grassDeep: ['#dde7ee', 0.72], path: ['#dfe3e6', 0.5], palm: ['#cfdcd8', 0.4] },
+  winter: { leaf: ['#eef4fa', 0.86], leaf2: ['#e8f0f8', 0.86], pine: ['#dbe7ee', 0.42], grass: ['#f7faff', 0.96], grassDry: ['#f2f7fe', 0.96], grassDeep: ['#e6eef8', 0.9], path: ['#dfe3e6', 0.5], palm: ['#cfdcd8', 0.4] },
 };
 
 /** The paint colors in slot order for a look, a season and the traveler's own clothes. */
