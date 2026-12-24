@@ -135,6 +135,8 @@ const KEY = 'walk-the-planet-journeys';
 const all = () => { try { const v = JSON.parse(localStorage.getItem(KEY)); return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; } catch { return {}; } };
 export const loadJourney = (seed) => new Journey(all()[seed]?.data);
 /** Every planet keeps its own story. The oldest of more than twenty are let go. */
+/** Forget every planet. Returns a way to bring them all back. */
+export function clearJourneys() { const old = all(); try { localStorage.removeItem(KEY); } catch { /* private window */ } return () => { try { localStorage.setItem(KEY, JSON.stringify(old)); } catch { /* private window */ } }; }
 export function saveJourney(seed, journey) {
   try { const map = all(); map[seed] = { at: Date.now(), data: journey.save() }; const old = Object.keys(map).sort((a, b) => (map[b]?.at ?? 0) - (map[a]?.at ?? 0)).slice(20); for (const k of old) delete map[k]; localStorage.setItem(KEY, JSON.stringify(map)); } catch { /* private window: nothing to keep */ }
 }

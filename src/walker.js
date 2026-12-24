@@ -6,7 +6,10 @@ const FLOAT = 0.42; // how deep a swimmer sits
 /** Jumps in a row, each just after landing: a hop, a twirl, a somersault. How much higher each one goes. */
 const CHAIN = [null, 1, 1.14, 1.38], RHYTHM = 0.34;
 /** How long each trick takes, in seconds. */
-const LONG = { twirl: 0.42, flip: 0.62, back: 0.66, roll: 0.42, spin: 0.44, leap: 0.7 };
+const LONG = { twirl: 0.42, flip: 0.62, back: 0.66, roll: 0.42, dive: 0.56, leap: 0.7 };
+const ease = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+/** How far a trick has turned over, in turns, from its progress `t`. A dive flattens out, holds, then tumbles once. */
+export const over = (kind, t) => (kind === 'dive' ? 0.2 * ease(0, 0.16, t) + 0.8 * ease(0.34, 0.94, t) : kind === 'roll' ? t : ease(0, 1, t));
 const q = new Quaternion(), axis = new Vector3(), side = new Vector3(), want = new Vector3(), push = new Vector3();
 
 export class Walker {
@@ -92,7 +95,7 @@ export class Walker {
       const cap = this.world.solids.find((s) => s.kind === 'shroom' && this.alt < s.h + s.top + 0.12 && this.alt > s.h + s.top - 0.4 && this.near(s) < s.r + 0.12);
       if (cap) { this.vy = impulse * 1.62; this.boosted = true; this.shut(events); this.air = 0; this.squash = -0.45; this.chain = 0; this.spent = false; this.trick = { kind: 'flip', t: 0 }; events.push({ type: 'boing', at: cap }); }
       else if (this.alt <= ground) {
-        const hit = -this.vy; this.alt = ground; this.vy = 0; this.shut(events); this.boosted = this.spent = this.far = false; this.since = 0; if (this.trick?.kind !== 'roll') this.trick = null;
+        const hit = -this.vy; this.alt = ground; this.vy = 0; this.shut(events); this.boosted = this.spent = this.far = false; this.since = 0; const T = this.trick; if (T?.kind === 'dive' || T?.kind === 'flip') this.trick = { kind: 'roll', t: over(T.kind, T.t) }; else if (T?.kind !== 'roll') this.trick = null; // still upside down: roll out of it
         if (wet) { this.swimming = true; events.push({ type: 'splash', hit }); } else { this.grounded = true; this.squash = Math.min(0.42, hit * 0.05); events.push({ type: 'land', hit }); }
       }
     }
@@ -105,10 +108,10 @@ export class Walker {
     return events;
   }
 
-  /** A somersault along the ground, or one twist through the air. Once per flight. */
+  /** A somersault along the ground, or a dive through the air. Once per flight. */
   roll(events, way, pace) {
     const air = !this.grounded && !this.swimming; this.vel.copy(way).normalize().multiplyScalar(Math.max(this.speed, (this.swimming ? 4.4 : 7.6) * pace)); this.speed = this.vel.length();
-    this.wish = 9; this.cool = 0.5; this.dash = this.swimming ? 0.22 : 0.36; this.spent = air; if (!this.swimming) this.trick = { kind: air ? 'spin' : 'roll', t: 0 };
+    this.wish = 9; this.cool = 0.5; this.dash = this.swimming ? 0.22 : 0.36; this.spent = air; if (!this.swimming) this.trick = { kind: air ? 'dive' : 'roll', t: 0 };
     if (air) { this.shut(events); this.vy = Math.max(this.vy, 1.8); this.air = 0.2; }
     events.push({ type: this.swimming ? 'stroke' : air ? 'dash' : 'roll' });
   }

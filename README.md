@@ -51,7 +51,7 @@ Each look tells it differently: the moon has a sleeping face in Storybook, hangs
 | Shift, or a double-click | Run |
 | Space | Jump. Hold it to float down under an umbrella |
 | Space, Space, Space | Jump again just as you land: each one goes higher, and the third is a somersault |
-| Q, or right-click | Roll. In the air it is a dash, once per flight |
+| Q, or right-click | Roll. In the air it is a diving dash, once per flight |
 | Q, then Space | A long leap |
 | Space, right after turning back | A backflip |
 | Drag, scroll or pinch | Look around, zoom out to the whole planet |
@@ -67,7 +67,7 @@ On a phone, the left side of the screen is a walking stick, the right side looks
 
 ## Settings
 
-Everything is in one panel: the look and how strong it is, the planet (size, sea, trees, season, weather, time of day), the traveler, the camera, each kind of sound, and comfort. **Reset everything to default** is always at the bottom of the panel, and can be undone. Your settings are remembered for next time.
+Everything is in one panel: the look and how strong it is, the planet (size, sea, trees, season, weather, time of day), the traveler, the camera, each kind of sound, and comfort. **Reset all settings to default** is always at the bottom of the panel. **Reset my progress**, below it, starts the stars, favors and Fern's lessons over on every planet. Both can be undone. Your settings are remembered for next time.
 
 | | |
 |---|---|

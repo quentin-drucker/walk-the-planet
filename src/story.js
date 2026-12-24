@@ -5,7 +5,7 @@ import { populate, snailAt, toward } from './life.js';
 import { Ball, follow } from './toys.js';
 import { company, bodies } from './folk.js';
 import { Heavens } from './heavens.js';
-import { FAVORS, Journey, JOBS, NAMES, loadJourney, saveJourney } from './journey.js';
+import { FAVORS, Journey, JOBS, NAMES, clearJourneys, loadJourney, saveJourney } from './journey.js';
 import { loadGuide, saveGuide } from './guide.js';
 import { LOOK, slot } from './looks.js';
 
@@ -158,6 +158,11 @@ export class Story {
   celebrate() { this.party = 100; this.state.fire = true; for (const c of this.cast) { const p = this.world.life.party[c.name]; this.appear(c, p.dir); c.rest = p.face.clone(); c.hop = 3; } this.sound.play('finale'); this.show = 16; this.ui.say('Everyone has come to the campfire. They are waiting for you.', 9000); }
   goHome() { for (const c of this.cast) { this.appear(c, c.home); } }
   /** Forget this planet's story. Returns how to bring it back. */
+  /** Forget everything on every planet, Fern's lessons too, and begin at the campfire. Returns the undo. */
+  startOver() {
+    const back = clearJourneys(), undo = this.restart(), g = this.guide, i = g.i, start = this.world.life.start, lesson = () => { saveGuide(g); this.ui.lesson(g); }; g.go('walk'); lesson(); this.warp(start.dir, start.look);
+    return () => { back(); undo(); g.i = i; g.have = 0; lesson(); };
+  }
   restart() { const old = this.journey.save(), begin = (data) => { this.journey = new Journey(data); this.enter(this.world); this.rebuild(); this.keep(); }; begin(null); return () => begin(old); }
 
   // ---------------------------------------------------------------- wishes

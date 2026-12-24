@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Vector3 } from 'three';
 import { World, random } from '../src/world.js';
-import { Walker } from '../src/walker.js';
+import { over, Walker } from '../src/walker.js';
 
 const seeds = [1, 2, 3, 4, 5, 6, 7, 8], still = { x: 0, y: 0 };
 const run = (w, seconds, input, opts) => { const seen = []; for (let t = 0; t < seconds; t += 1 / 60) seen.push(...w.step(1 / 60, typeof input === 'function' ? input(t) : input, opts)); return seen; };
@@ -57,3 +57,8 @@ test('a roll is quick, and a jump out of it goes far', () => {
 });
 test('turning back sharply makes the next jump a backflip', () => { const [j] = moves([[1.05, 'jump']], (t) => ({ x: 0, y: t < 1 ? 1 : -1, run: true }), 3); assert.equal(j.trick, 'back'); });
 test('there is one dash per flight', () => { assert.deepEqual(moves([[0, 'jump'], [0.15, 'roll'], [0.68, 'roll']], still, 1).map((e) => e.type).slice(0, 2), ['jump', 'dash']); const w = new Walker(new World({ seed: 1 }), new Vector3(0, 1, 0)); w.alt += 9; w.grounded = false; let n = 0; for (let i = 0; i < 70 && !w.grounded; i++) n += w.step(1 / 60, { ...still, roll: true }).filter((e) => e.type === 'dash').length; assert.equal(n, 1); });
+test('a dive ends upright, and rolls on when the ground comes first', () => {
+  for (const kind of ['dive', 'flip', 'roll']) { let last = 0; for (let t = 0; t <= 1.0001; t += 0.05) { const a = over(kind, Math.min(1, t)); assert.ok(a >= last - 1e-9); last = a; } assert.ok(Math.abs(last - 1) < 1e-9, kind); }
+  const w = new Walker(new World({ seed: 1, trees: 0 }), new World({ seed: 1 }).sites.stones.dir); w.step(1 / 60, { ...still, jump: true, hold: true }); let turn = 0;
+  for (let i = 0; i < 90; i++) { w.step(1 / 60, { ...still, roll: i === 20 }); const a = w.trick ? over(w.trick.kind, w.trick.t) : 1; if (i >= 20) { assert.ok(i === 20 || a - turn < 0.12 && a >= turn - 1e-9, `jumped from ${turn} to ${a}`); turn = a; } }
+});
