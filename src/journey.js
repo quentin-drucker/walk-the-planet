@@ -1,4 +1,5 @@
 // The story so far: who you have met, what they asked for and what they say. Plain data and rules, no rendering here.
+import { FERN } from './guide.js';
 
 /** One favor per friend. `stars` and `lines` draw the constellation you get for it, in -1..1. */
 export const FAVORS = {
@@ -65,7 +66,8 @@ export const FAVORS = {
 export const LANTERN = { sky: 'The Traveler’s Lantern', stars: [[-0.35, 0.55], [0.35, 0.55], [0.5, 0.2], [0.5, -0.35], [0.3, -0.7], [-0.3, -0.7], [-0.5, -0.35], [-0.5, 0.2], [-0.18, 0.95], [0.18, 0.95], [0, 0.1], [0, -0.35]], lines: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 7], [7, 0], [0, 8], [8, 9], [9, 1], [10, 11]] };
 
 const GUS = { name: 'Gus', job: 'snail, passing through', where: 'somewhere on the path' };
-export const NAMES = Object.fromEntries([...Object.entries(FAVORS), ['gus', GUS]].map(([k, v]) => [k, v.name]));
+export const NAMES = Object.fromEntries([...Object.entries(FAVORS), ['gus', GUS], ['fern', FERN]].map(([k, v]) => [k, v.name]));
+export const JOBS = Object.fromEntries([...Object.entries(FAVORS), ['gus', GUS], ['fern', FERN]].map(([k, v]) => [k, v.job]));
 const GUS_LOOK = { // he has noticed what the world is made of
   storybook: 'Everything smells of wet paint today. I left a trail on page nine.',
   realistic: 'So much detail this morning. I counted one blade of grass. It took all day.',

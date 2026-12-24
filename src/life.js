@@ -2,7 +2,7 @@
 import { Vector3 } from 'three';
 import { clamp, offset, random, smooth, tangents } from './world.js';
 
-export const FOLK = ['hazel', 'moss', 'quill', 'otto', 'bo', 'marigold', 'luma', 'gus'];
+export const FOLK = ['hazel', 'moss', 'quill', 'otto', 'bo', 'marigold', 'luma', 'gus', 'fern'];
 
 /** The direction along the ground from one place toward another. */
 export const toward = (from, to) => { const v = to.clone().addScaledVector(from, -to.dot(from)); return v.lengthSq() < 1e-9 ? tangents(from)[0].clone() : v.normalize(); };
@@ -55,6 +55,10 @@ export function populate(w) {
   life.scopes = [spot(S.camp.dir, 2.7, 4.2), spot(S.peak.dir, 1.2, 2.4, { ok: () => true })].map((d) => at(d)); for (const t of life.scopes) w.solids.push({ kind: 'scope', dir: t.dir, h: t.h, r: 0.16, top: 0.8 });
   life.ball = at(spot(S.camp.dir, 2.6, 4.5));
   life.clocks = Array.from({ length: 18 }, () => at(spot(new Vector3(rnd() - 0.5, rnd() - 0.5, rnd() - 0.5).normalize(), 0, 3, { pad: 0.35, ok: (d) => dry(d) && w.ground(d).path < 0.2 && w.ground(d).sand < 0.5 }), { size: 0.85 + rnd() * 0.4 }));
+  // the walk begins by the fire, with the guide in view. Placed last, so older planets stay as they were
+  const begin = offset(S.camp.dir, toward(S.camp.dir, S.house.dir), 2.3, R), ahead = toward(begin, S.camp.dir).applyAxisAngle(begin, 0.28); life.start = { dir: begin, look: ahead };
+  let post = null; for (let i = 0; i < 84 && !post; i++) { const a = (0.26 + Math.floor(i / 12) * 0.07) * (i % 2 ? 1 : -1), d = offset(begin, ahead.clone().applyAxisAngle(begin, a), 2.2 + (Math.floor(i / 2) % 6) * 0.2, R); /* close to the middle, so a phone shows her too */ if (dry(d) && free(d, 0.32) && away(d, S.camp.dir) > 1.1) post = d; }
+  post ??= spot(begin, 1.8, 3); life.folk.fern = at(post, { name: 'fern', face: toward(post, begin) }); life.folk.fern.solid = { kind: 'folk', name: 'fern', dir: post, h: life.folk.fern.h, r: 0.24, top: 0.9 }; w.solids.push(life.folk.fern.solid);
   // where everyone stands when they come to the fire together
   life.party = Object.fromEntries(FOLK.map((name, i) => { const [t, b] = tangents(S.camp.dir), a = 0.75 + (i / FOLK.length) * 6.283, d = offset(S.camp.dir, t.clone().multiplyScalar(Math.cos(a)).addScaledVector(b, Math.sin(a)).normalize(), 1.75, R); return [name, at(d, { face: toward(d, S.camp.dir) })]; }));
   return life;
