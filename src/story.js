@@ -194,7 +194,8 @@ export class Story {
 
   folk(dt, t, w, live, day) {
     const R = this.world.radius, j = this.journey, dance = this.party > 0;
-    if (live && this.guide.now && this.s.hints) { const f = this.who.fern, gap = this.gap(f.dir); if (gap < 1.9) this.learn('walk'); else if (this.guide.now.id === 'walk' && (this.call -= dt) < 0) { this.call = 4.5; f.hop = 1.1; this.sound.play('hello', { who: 'fern', pan: this.pan(f.dir) }); } } // hello, over here
+    if (live && this.guide.now && this.s.hints) { // as near as E needs, see close_to
+      const f = this.who.fern, gap = this.gap(f.dir); if (gap < f.solid.r + 1.05) this.learn('walk'); else if (this.guide.now.id === 'walk' && (this.call -= dt) < 0) { this.call = 4.5; f.hop = 1.1; this.sound.play('hello', { who: 'fern', pan: this.pan(f.dir) }); } } // hello, over here
     for (const c of this.cast) {
       const talking = this.talk?.c === c, gap = this.gap(c.dir), hiding = c.name === 'luma' && this.hiding();
       if (c.name === 'gus' && !dance && !talking && gap > 1.6) { this.snail += dt; const p = snailAt(this.world, this.snail); c.dir.copy(p.dir); c.rest.copy(p.face); c.home.copy(p.dir); }
