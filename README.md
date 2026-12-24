@@ -4,6 +4,8 @@ A small round world to wander, with gravity that always pulls toward its middle.
 
 It is a toy, not a game. There are twelve fallen stars to find, neighbors who could use a hand, and nothing goes wrong if you just wander. Built with three.js.
 
+**[Play it](https://quentin-drucker.github.io/walk-the-planet/)**
+
 ![One planet cut into seven slices, each drawn in a different style](docs/hero.webp)
 
 ## Seven looks
