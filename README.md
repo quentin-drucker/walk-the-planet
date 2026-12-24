@@ -4,11 +4,13 @@ A small round world to wander, with gravity that always pulls toward its middle.
 
 It is a toy, not a game. There are twelve fallen stars to find, neighbors who could use a hand, and nothing goes wrong if you just wander. Built with three.js.
 
-**[Play it](https://quentin-drucker.github.io/walk-the-planet/)**
+### [Play it in your browser](https://quentin-drucker.github.io/walk-the-planet/)
 
-![One planet cut into seven slices, each drawn in a different style](docs/hero.webp)
+[![A half-minute trailer: a run through all seven styles, a somersault, a fox saying hello, an umbrella flight and the northern lights](docs/trailer.webp)](https://quentin-drucker.github.io/walk-the-planet/)
 
 ## Seven looks
+
+![One planet cut into seven slices, each drawn in a different style](docs/hero.webp)
 
 | | |
 |---|---|
@@ -20,6 +22,17 @@ It is a toy, not a game. There are twelve fallen stars to find, neighbors who co
 | **Papercraft:** folded card with cut edges | **Pixel:** chunky, dithered, 15 frames a second |
 | ![Engraving](docs/engraving.webp) | ![The campfire at night](docs/night.webp) |
 | **Engraving:** black ink, one red | **And at night,** the campfire, lantern and lighthouse take over |
+
+## Out on a walk
+
+| | |
+|---|---|
+| ![Diving through the air with a trail of stars](docs/dive.webp) | ![Floating under an umbrella as a paper whale swims by](docs/float.webp) |
+| Three jumps in rhythm, then a dive | The long way down from the mountain |
+| ![A circle of ink spreading over a pixel art landscape](docs/change.webp) | ![A clay windmill with somebody waiting at the door](docs/mill.webp) |
+| Change the style in the middle of a step | Somebody is home, and could use a hand |
+| ![The snowy summit, with a whale passing behind it](docs/whale.webp) | ![Northern lights and a shooting star over the summit](docs/aurora.webp) |
+| It is worth looking up | It is worth staying up, too |
 
 ## Your first minutes
 
