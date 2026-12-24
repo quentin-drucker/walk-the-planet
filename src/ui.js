@@ -45,8 +45,8 @@ export class UI {
       tabs.append((this.tabs[sec.id] = el('button', { type: 'button', role: 'tab', id: `tab-${sec.id}`, 'aria-controls': `page-${sec.id}`, onclick: () => this.show(sec.id), onkeydown: step }, sec.name)));
       body.append((this.pages[sec.id] = el('section', { role: 'tabpanel', id: `page-${sec.id}`, 'aria-labelledby': `tab-${sec.id}` }, sec.items.map((i) => this.field(i)))));
     });
-    this.resetBtn = el('button.reset', { type: 'button', onclick: () => this.reset() }, svg(ICON.reset), 'Reset everything to default');
-    const p = el('aside.panel', { id: 'panel', 'aria-label': 'Settings', inert: true }, el('header', {}, el('h2', {}, 'Settings'), el('button.x', { type: 'button', 'aria-label': 'Close settings', onclick: () => this.toggle(false) }, svg(ICON.close))), tabs, body, el('footer', {}, this.resetBtn)); this.body = body; queueMicrotask(() => this.show('look')); return p;
+    this.resetBtn = el('button.reset', { type: 'button', onclick: () => this.reset() }, svg(ICON.reset), 'Reset all settings to default'); this.freshBtn = el('button.plain.fresh', { type: 'button', onclick: () => this.startOver() }, 'Reset my progress');
+    const p = el('aside.panel', { id: 'panel', 'aria-label': 'Settings', inert: true }, el('header', {}, el('h2', {}, 'Settings'), el('button.x', { type: 'button', 'aria-label': 'Close settings', onclick: () => this.toggle(false) }, svg(ICON.close))), tabs, body, el('footer', {}, this.resetBtn, this.freshBtn)); this.body = body; queueMicrotask(() => this.show('look')); return p;
   }
 
   field(i) {
@@ -66,7 +66,8 @@ export class UI {
 
   show(id) { for (const k in this.pages) { const on = k === id; this.pages[k].hidden = !on; this.tabs[k].setAttribute('aria-selected', on); this.tabs[k].tabIndex = on ? 0 : -1; } this.body.scrollTop = 0; this.tabs[id].scrollIntoView?.({ block: 'nearest', inline: 'nearest' }); }
   toggle(open = !this.open) { if (!this.alive || open === this.open) return; if (open) { this.journal(false); this.help(false); } this.open = open; this.panel.inert = !open; document.body.classList.toggle('open', open); this.gear.setAttribute('aria-expanded', open); this.app.sound.play('tap'); if (open) this.panel.querySelector('[role=tab][aria-selected=true]').focus({ preventScroll: true }); else document.getElementById('view').focus({ preventScroll: true }); }
-  reset() { const old = this.app.reset(); this.app.sound.play('reset'); this.say('Everything is back to default.', 8000, ['Undo', () => { this.app.reset(old); this.say('Your settings are back.'); }]); }
+  startOver() { const undo = this.app.startOver(); this.toggle(false); this.app.sound.play('reset'); this.say('Stars, favors and Fern’s lessons start over, on every planet.', 12000, ['Undo', () => { undo(); this.say('Your progress is back.'); }]); }
+  reset() { const old = this.app.reset(); this.app.sound.play('reset'); this.say('All settings are back to default.', 8000, ['Undo', () => { this.app.reset(old); this.say('Your settings are back.'); }]); }
 
   refresh() {
     const { s } = this.app; document.body.dataset.look = s.look; for (const k in this.fields) this.fields[k].sync(s[k]);
