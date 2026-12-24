@@ -86,17 +86,7 @@ npm run dev
 
 ## How it works
 
-- **The planet** (`src/world.js`): hills, lakes, paths, buildings and stars all grow from one number, with no rendering in it, so the same number always gives the same planet.
-- **Walking** (`src/walker.js`): the traveler is a direction from the center plus a height. "Forward" is carried along the curve with every step, so there is no pole where the controls flip.
-- **Finding the way** (`src/path.js`): a click searches a net of points spread evenly over the planet, then pulls the route tight.
-- **Neighbors and favors** (`src/life.js`, `src/journey.js`, `src/story.js`): where everyone lives comes from the planet's number. What has been said and done is saved per planet.
-- **Fern's lessons** (`src/guide.js`): a list of things to try, each finished by doing it.
-- **Looking up:** below the horizon the camera stays low behind the traveler and tips back instead of sinking, so it never goes underground. It also rises over a hill that is in the way.
-- **The sky** (`src/heavens.js`): everything above the clouds, with its own version in each look.
-- **The looks** (`src/looks.js`, `src/shaders.js`, `src/pipeline.js`): every surface stores a paint number instead of a color. A look decides the paints, how light falls on them, the shape of the leaves, and the final pass over the picture, such as brush strokes, ink or hatching.
-- **Sound** (`src/audio.js`): no recordings. Music is composed as you go, calmer at night, with drums that join in when you run and a different instrument for each look. Wind, waves, birds, crickets, fire, footsteps and everyone's voice are synthesized too.
-- **Settings** (`src/settings.js`): one list drives the panel, the saved file, the checks on it and the reset.
-- **Resolution** drops by itself when the frame rate falls, and recovers later.
+Everything is made from code and one number: the planet, who lives on it, the pictures and every sound. [ARCHITECTURE.md](ARCHITECTURE.md) explains how the parts fit together and how to add a look, a neighbor or a setting.
 
 ## Credits
 
