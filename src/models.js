@@ -37,10 +37,10 @@ const smoothNormals = (geo) => { // average normals of vertices that share a pla
   for (let i = 0; i < p.count; i++) { const s = V().copy(sums.get(key(i))).normalize(); n.setXYZ(i, s.x, s.y, s.z); }
   return geo;
 };
-const lump = (family, seed, amount = 0.1) => (family === 'facet' ? wobble(new THREE.IcosahedronGeometry(1, 1), amount * 0.8, seed) : smoothNormals(wobble(new THREE.IcosahedronGeometry(1, 4), amount, seed)));
-const box = (family, w, h, d, r = 0.05) => (family === 'facet' ? new THREE.BoxGeometry(w, h, d) : new RoundedBoxGeometry(w, h, d, 2, Math.min(r, w / 2.1, h / 2.1, d / 2.1)));
-const round = (family, many = 18, few = 6) => (family === 'facet' ? few : many);
-const lathe = (family, pts, many, few) => new THREE.LatheGeometry(pts.map(([x, y]) => new THREE.Vector2(x, y)), round(family, many, few));
+export const lump = (family, seed, amount = 0.1) => (family === 'facet' ? wobble(new THREE.IcosahedronGeometry(1, 1), amount * 0.8, seed) : smoothNormals(wobble(new THREE.IcosahedronGeometry(1, 4), amount, seed)));
+export const box = (family, w, h, d, r = 0.05) => (family === 'facet' ? new THREE.BoxGeometry(w, h, d) : new RoundedBoxGeometry(w, h, d, 2, Math.min(r, w / 2.1, h / 2.1, d / 2.1)));
+export const round = (family, many = 18, few = 6) => (family === 'facet' ? few : many);
+export const lathe = (family, pts, many, few) => new THREE.LatheGeometry(pts.map(([x, y]) => new THREE.Vector2(x, y)), round(family, many, few));
 
 /** A cluster of leaves drawn once and used on every card: broad leaves on the left half, needles on the right. */
 export function leafTexture() {

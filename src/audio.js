@@ -15,16 +15,20 @@ const BANDS = {
 // root, chord tones above it, and the melody notes that sit well on it
 const DAY = [[50, [0, 7, 14, 16, 21]], [47, [0, 7, 10, 15, 19]], [43, [0, 7, 11, 16, 21]], [45, [0, 7, 14, 17, 21]], [50, [0, 7, 14, 16, 21]], [54, [0, 7, 10, 15, 19]], [43, [0, 7, 14, 16, 23]], [45, [0, 7, 12, 14, 16]]];
 const NIGHT = [[47, [0, 7, 10, 14, 19]], [43, [0, 7, 11, 14, 19]], [40, [0, 7, 10, 14, 15]], [42, [0, 7, 10, 12, 15]], [47, [0, 7, 10, 14, 19]], [43, [0, 7, 11, 16, 18]], [50, [0, 7, 14, 16, 21]], [45, [0, 7, 14, 17, 21]]];
+// how each villager sounds: pitch, how much it wanders, how long a syllable is, how bright
+const VOICES = { hazel: [74, 4, 0.052, 1.15], moss: [55, 3, 0.07, 0.8], quill: [62, 2, 0.1, 0.9], otto: [52, 5, 0.068, 0.95], bo: [43, 3, 0.11, 0.7], marigold: [70, 6, 0.058, 1.1], luma: [82, 6, 0.05, 1.3], gus: [48, 2, 0.13, 0.75] };
+// two mouth shapes for each vowel, in hertz
+const MOUTH = { a: [820, 1250], e: [520, 1900], i: [330, 2350], o: [480, 880], u: [350, 700] };
 const SCALE = [62, 64, 66, 69, 71, 74, 76, 78, 81, 83, 86];
 
 export class Sound {
-  constructor() { this.on = false; this.levels = { master: 0.8, music: 0.6, ambience: 0.7, effects: 0.8 }; this.band = 'piano'; this.mood = { day: 1, pace: 0 }; this.beat = 0; this.rnd = random(12); }
+  constructor() { this.on = false; this.levels = { master: 0.8, music: 0.6, ambience: 0.7, effects: 0.8, voices: 0.8 }; this.band = 'piano'; this.mood = { day: 1, pace: 0 }; this.beat = 0; this.rnd = random(12); }
 
   start() {
     if (this.ctx) { this.ctx.resume(); this.on = true; this.volumes(); return; }
     const c = (this.ctx = new (window.AudioContext || window.webkitAudioContext)()), g = (v, to) => { const n = c.createGain(); n.gain.value = v; n.connect(to); return n; };
     const limit = c.createDynamicsCompressor(); limit.threshold.value = -10; limit.ratio.value = 6; limit.attack.value = 0.004; limit.release.value = 0.22; limit.connect(c.destination);
-    this.master = g(0, limit); this.music = g(0, this.master); this.ambience = g(0, this.master); this.effects = g(0, this.master);
+    this.master = g(0, limit); this.music = g(0, this.master); this.ambience = g(0, this.master); this.effects = g(0, this.master); this.voices = g(0, this.master);
     const len = c.sampleRate * 2.6, ir = c.createBuffer(2, len, c.sampleRate); for (let k = 0; k < 2; k++) { const d = ir.getChannelData(k); let lp = 0; for (let i = 0; i < len; i++) { const t = i / len; lp += (Math.random() * 2 - 1 - lp) * (0.7 - 0.55 * t); d[i] = lp * (1 - t) ** 3.2; } }
     const room = (to) => { const v = c.createConvolver(); v.buffer = ir; v.connect(g(0.8, to)); return v; }; this.hall = room(this.music); this.space = room(this.effects);
     this.noise = c.createBuffer(1, c.sampleRate * 3, c.sampleRate); const nd = this.noise.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
@@ -34,7 +38,7 @@ export class Sound {
     document.addEventListener('visibilitychange', () => { if (document.hidden) c.suspend(); else if (this.on) { c.resume(); this.next = c.currentTime + 0.2; } });
   }
   mute(m) { this.on = !m; this.volumes(); }
-  volumes(levels = this.levels) { this.levels = levels; if (!this.ctx) return; const t = this.ctx.currentTime, set = (n, v) => n.gain.setTargetAtTime(v, t, 0.06); set(this.master, this.on ? levels.master ** 1.5 * 1.3 : 0); set(this.music, levels.music ** 1.5 * 1.25); set(this.ambience, levels.ambience ** 1.5 * 2.4); set(this.effects, levels.effects ** 1.5 * 1.3); }
+  volumes(levels = this.levels) { this.levels = levels; if (!this.ctx) return; const t = this.ctx.currentTime, set = (n, v) => n.gain.setTargetAtTime(v, t, 0.06); set(this.master, this.on ? levels.master ** 1.5 * 1.3 : 0); set(this.music, levels.music ** 1.5 * 1.25); set(this.ambience, levels.ambience ** 1.5 * 2.4); set(this.effects, levels.effects ** 1.5 * 1.3); set(this.voices, levels.voices ** 1.5 * 1.3); }
 
   // ---------- instruments ----------
   voice(t, midi, vel = 1, dur = 0.5, band = this.band, to = this.music, hall = this.hall, pan = 0) {
@@ -78,6 +82,14 @@ export class Sound {
   }
   bird(t) { const p = Math.random() * 1.8 - 0.9, base = 2200 + Math.random() * 1900, n = 2 + Math.floor(Math.random() * 5), kind = Math.random(); for (let i = 0; i < n; i++) { const f = base * (kind < 0.4 ? 1 + 0.1 * i : kind < 0.7 ? (i % 2 ? 1.24 : 1) : 1 - 0.06 * i); this.tone(t + i * (0.09 + kind * 0.08), { f, to2: f * (kind < 0.5 ? 1.32 : 0.74), glide: 0.055, level: 0.045, attack: 0.008, decay: 0.022, pan: p, wet: 0.5, to: this.ambience }); } }
 
+  // ---------- voices: every letter is a small sung syllable, on the look's own kind of wave ----------
+  babble(ch, { who, pan = 0, loud = false, rise = false }) {
+    if (!this.ctx || !this.on || this.ctx.state !== 'running' || !this.levels.voices) return; const c = this.ctx, t = c.currentTime + 0.002, [pitch, wander, long, bright] = VOICES[who], code = ch.toLowerCase().charCodeAt(0) - 97, vowel = 'aeiou'[code % 5], [f1, f2] = MOUTH[MOUTH[ch.toLowerCase()] ? ch.toLowerCase() : vowel], wave = BANDS[this.band].wave === 'sine' ? 'triangle' : BANDS[this.band].wave;
+    const f = hz(pitch + ((code * 7) % 5 - 2) * wander * 0.35 + (rise ? 4 : 0) + (loud ? 3 : 0) + Math.random() * 0.6), o = c.createOscillator(), out = c.createGain(), p = c.createStereoPanner(), level = (loud ? 0.42 : 0.3) * { triangle: 0.8, square: 0.55, sawtooth: 0.88 }[wave] * (pitch < 56 ? 1.35 : pitch > 78 ? 1.6 : 1) * (long > 0.09 ? 0.8 : 1); o.type = wave; o.frequency.setValueAtTime(f * 0.94, t); o.frequency.linearRampToValueAtTime(f * (rise ? 1.12 : 1.02), t + long * 0.6);
+    for (const [freq, q, g] of [[f1 * bright, 3.2, 1], [f2 * bright, 5, 0.55]]) { const b = c.createBiquadFilter(), a = c.createGain(); b.type = 'bandpass'; b.frequency.value = freq; b.Q.value = q; a.gain.value = g; o.connect(b).connect(a).connect(out); } const body = c.createGain(); body.gain.value = 0.22; o.connect(body).connect(out);
+    out.gain.setValueAtTime(0, t); out.gain.linearRampToValueAtTime(level, t + 0.009); out.gain.setTargetAtTime(0, t + long * 0.7, long * 0.28); p.pan.value = clamp(pan * 0.6, -1, 1); out.connect(p).connect(this.voices); const wet = c.createGain(); wet.gain.value = 0.12; p.connect(wet).connect(this.space); if ('sktpfch'.includes(ch.toLowerCase())) this.hiss(t, { f: 3800 * bright, q: 0.8, level: 0.025, decay: 0.008, pan: pan * 0.6, to: this.voices }); o.start(t); o.stop(t + long * 2.6); o.onended = () => { p.disconnect(); wet.disconnect(); };
+  }
+
   // ---------- things you do ----------
   play(name, o = {}) {
     if (!this.ctx || !this.on || this.ctx.state !== 'running') return; const t = this.ctx.currentTime + 0.002, r = 0.88 + Math.random() * 0.24, v = o.level ?? 1, pan = o.pan ?? 0, H = (f, level, decay, x) => this.hiss(t, { f: f * r, level: level * v, decay, pan, ...x }), T = (f, level, decay, x) => this.tone(t, { f: f * r, level: level * v, decay, pan, ...x });
@@ -99,6 +111,23 @@ export class Sound {
       case 'switch': T(120, 0.17, 0.03, { to2: 70 }); H(2100, 0.1, 0.007, { q: 2 }); if (o.up) T(110, 0.07, 0.4, { to2: 220, glide: 0.6, type: 'triangle', wet: 0.4 }); break;
       case 'push': H(320, 0.2, 0.2, { to2: 720, attack: 0.09 }); T(170, 0.05, 0.07, { type: 'triangle', to2: 145 }); break;
       case 'look': H(500, 0.1, 0.16, { to2: 4200, q: 0.7, attack: 0.1, wet: 0.4 }); [0, 7, 12].forEach((k, i) => this.voice(t + 0.12 + i * 0.09, 74 + k - (BANDS[this.band].up ?? 0) / 2, 0.55, 0.4, this.band, this.effects, this.space)); break;
+      case 'hello': { const k = VOICES[o.who]; 'aio'.split('').slice(0, o.who === 'gus' || o.who === 'bo' ? 1 : 2).forEach((ch, i) => setTimeout(() => this.babble(ch, { who: o.who, pan, loud: true }), i * k[2] * 1300)); break; }
+      case 'giggle': for (let i = 0; i < 5; i++) this.tone(t + i * 0.085, { f: hz(88 - i * 1.6 + (i % 2) * 3) * r, to2: hz(91 - i * 1.6) * r, glide: 0.05, type: 'triangle', level: 0.2 * v, attack: 0.006, decay: 0.026, pan, wet: 0.5, to: this.voices }); break;
+      case 'peep': for (let i = 0; i < (o.n ?? 1); i++) this.tone(t + i * 0.13, { f: 2500 * r, to2: 3300 * r, glide: 0.045, level: 0.13 * v, attack: 0.006, decay: 0.022, pan, wet: 0.2, to: this.voices }); break;
+      case 'got': { const n = 74 + [0, 2, 4, 7, 9][Math.min(4, o.n - 1)]; [0, 7].forEach((k, i) => this.voice(t + i * 0.07, n + k - (BANDS[this.band].up ?? 0) / 2, 0.36, 0.25, this.band, this.effects, this.space)); if (o.n >= o.of) [0, 4, 7, 12].forEach((k, i) => this.voice(t + 0.22 + i * 0.08, 74 + k - (BANDS[this.band].up ?? 0) / 2, 0.3, 0.3, this.band, this.effects, this.space)); break; }
+      case 'quest': [69, 74, 78].forEach((n, i) => this.voice(t + i * 0.12, n, 0.34, 0.4, this.band, this.effects, this.space)); break;
+      case 'done': [62, 66, 69, 74, 73, 74, 78, 81].forEach((n, i) => this.voice(t + [0, 0.1, 0.2, 0.3, 0.48, 0.58, 0.68, 0.84][i], n, 0.42, i > 6 ? 1.2 : 0.3, this.band, this.effects, this.space, i / 8 - 0.4)); [50, 57, 66].forEach((n) => this.voice(t + 0.84, n, 0.28, 1.6, this.band, this.effects, this.space)); break;
+      case 'wrong': [62, 61].forEach((n, i) => this.voice(t + 0.35 + i * 0.16, n, 0.4, 0.25, this.band, this.effects, this.space)); break;
+      case 'kick': T(170, 0.16, 0.035, { to2: 75, glide: 0.06 }); H(1100, 0.09, 0.012, { q: 0.8 }); break; case 'bounce': T(190, 0.13, 0.03, { to2: 105, glide: 0.05 }); H(700, 0.05, 0.012); break;
+      case 'puff': H(2600, 0.15, 0.12, { attack: 0.05, q: 0.5, to2: 5200 }); [0, 4, 7, 11].forEach((k, i) => this.tone(t + 0.05 + i * 0.06, { f: hz(86 + k), level: 0.05, decay: 0.09, pan, wet: 0.8 })); break;
+      case 'lift': H(420, 0.17, 0.35, { attack: 0.2, q: 0.6, to2: 1500 }); [62, 69, 74, 81].forEach((n, i) => this.voice(t + i * 0.13, n, 0.32, 0.5, this.band, this.effects, this.space)); break;
+      case 'burrow': for (let i = 0; i < 6; i++) this.hiss(t + i * 0.055, { f: 500 + Math.random() * 500, q: 1, level: 0.12, decay: 0.022 }); T(320, 0.12, 0.09, { to2: 90, glide: 0.25 }); this.tone(t + 0.36, { f: 110, to2: 420, glide: 0.16, level: 0.13, decay: 0.05 }); break;
+      case 'flap': for (let i = 0; i < 9; i++) this.hiss(t + i * 0.06 * r, { f: 1100 + Math.random() * 700, q: 0.8, level: 0.34 / (1 + i * 0.22), decay: 0.016, pan }); break;
+      case 'whale': [[196, 294, 1.5, 0], [247, 165, 1.9, 1.3]].forEach(([a, b, d, w]) => { for (const [k, l] of [[1, 0.075], [2.01, 0.018], [3.02, 0.006]]) this.tone(t + w, { f: a * k * r, to2: b * k * r, glide: d, level: l * v, attack: 0.45, decay: 0.5, pan, wet: 1.6, to: this.ambience }); }); break;
+      case 'meteor': this.hiss(t, { f: 6500, to2: 1500, q: 0.8, level: o.big ? 0.035 : 0.016, attack: 0.05, decay: o.big ? 0.3 : 0.16, wet: 0.7, to: this.ambience }); [93, 90, 86, 81].slice(0, o.big ? 4 : 2).forEach((n, i) => this.tone(t + i * 0.07, { f: hz(n), level: 0.02, decay: 0.16, wet: 1.2, to: this.ambience })); break;
+      case 'rogue': this.hiss(t, { f: 90, to2: 210, q: 0.9, level: 0.55, attack: 4, decay: 1.4, to: this.ambience, wet: 0.5 }); break;
+      case 'wish': [74, 78, 81, 86, 90, 93].forEach((n, i) => this.tone(t + i * 0.055, { f: hz(n), level: 0.055, decay: 0.3, wet: 1.2, pan: i / 5 - 0.5 })); break;
+      case 'firework': T(110, 0.16, 0.09, { to2: 45, glide: 0.12, wet: 0.4 }); H(900, 0.1, 0.07, { q: 0.4, wet: 0.5 }); for (let i = 0; i < 12; i++) this.hiss(t + 0.14 + Math.random() * 0.75, { f: 3500 + Math.random() * 4000, q: 2, level: 0.022, decay: 0.008, pan: pan + Math.random() * 0.6 - 0.3 }); break;
       case 'tick': this.tone(t, { f: 1500 + (o.at ?? 0.5) * 900, level: 0.022, decay: 0.009 }); break; case 'tap': this.tone(t, { f: 620, to2: 880, glide: 0.04, level: 0.055, decay: 0.028 }); break;
       case 'reset': [81, 76, 74, 69].forEach((n, i) => this.voice(t + i * 0.07, n - (BANDS[this.band].up ?? 0) / 2, 0.45, 0.3, this.band, this.effects, this.space)); break;
     }

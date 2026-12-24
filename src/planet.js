@@ -1,7 +1,7 @@
 // Puts a World on screen in the current look. Changing look swaps materials, and shapes when the new look needs other ones.
 import * as THREE from 'three';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
-import { surface, water, sky, mote, weather, fireflies, beam, noiseTexture } from './shaders.js';
+import { surface, water, sky, mote, weather, fireflies, beam, streak, aurora, noiseTexture } from './shaders.js';
 import { LOOK, SLOTS, palette } from './looks.js';
 import { model, buildings, leafTexture, VARIANTS } from './models.js';
 import { tangents, offset, random, smooth } from './world.js';
@@ -24,7 +24,7 @@ export class Planet {
     this.scene = new THREE.Scene(); this.group = new THREE.Group(); this.scene.add(this.group); this.materials = {}; this.shapes = {}; this.grounds = {};
     const c = () => ({ value: new THREE.Color() }), n = (v = 0) => ({ value: v }), v3 = () => ({ value: V(0, 0, 0) });
     const blank = new THREE.DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1); blank.needsUpdate = true;
-    this.u = { ...THREE.UniformsUtils.clone(THREE.UniformsLib.lights), uPal: { value: Array.from({ length: 32 }, () => new THREE.Color()) }, uLeaf: { value: leafTexture() }, uNoise: { value: noiseTexture() }, uSand: { value: blank }, uGravel: { value: blank }, uEdge: n(0.3), uTime: n(), uWind: n(1), uPlayer: v3(), uShake: { value: new THREE.Vector4() }, uSun: v3(), uSunColor: c(), uDayAmb: c(), uNightAmb: c(), uDusk: c(), uLampColor: { value: new THREE.Color('#ff9d4a') }, uLamps: { value: Array.from({ length: 4 }, () => new THREE.Vector4()) }, uPower: n(1), uStrength: n(1), uDeep: c(), uShallow: c(), uFoam: c(), uSkyTop: c(), uSkyLow: c(), uTop: c(), uLow: c(), uNight: c(), uNightLow: c(), uSpace: c(), uCam: v3(), uRadius: n(12), uOvercast: n(), uAt: v3(), uUp: v3(), uEast: v3(), uNorth: v3(), uSnow: n(), uAmount: n(), uGlowColor: { value: new THREE.Color('#ffd98a') } };
+    this.u = { ...THREE.UniformsUtils.clone(THREE.UniformsLib.lights), uPal: { value: Array.from({ length: 32 }, () => new THREE.Color()) }, uLeaf: { value: leafTexture() }, uNoise: { value: noiseTexture() }, uSand: { value: blank }, uGravel: { value: blank }, uEdge: n(0.3), uTime: n(), uWind: n(1), uPlayer: v3(), uShake: { value: new THREE.Vector4() }, uSun: v3(), uSunColor: c(), uDayAmb: c(), uNightAmb: c(), uDusk: c(), uLampColor: { value: new THREE.Color('#ff9d4a') }, uLamps: { value: Array.from({ length: 4 }, () => new THREE.Vector4()) }, uPower: n(1), uStrength: n(1), uDeep: c(), uShallow: c(), uFoam: c(), uSkyTop: c(), uSkyLow: c(), uTop: c(), uLow: c(), uNight: c(), uNightLow: c(), uSpace: c(), uCam: v3(), uRadius: n(12), uOvercast: n(), uAt: v3(), uUp: v3(), uEast: v3(), uNorth: v3(), uSnow: n(), uAmount: n(), uAurora: n(), uGlowColor: { value: new THREE.Color('#ffd98a') } };
     this.sun = new THREE.DirectionalLight(0xffffff, 1); this.sun.castShadow = true; this.sun.shadow.mapSize.set(4096, 4096); this.scene.add(this.sun, this.sun.target);
     this.leafDepth = new THREE.MeshDepthMaterial({ side: THREE.DoubleSide, map: this.u.uLeaf.value, alphaTest: 0.45 });
     this.sky = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 32)); this.sky.frustumCulled = false; this.sky.renderOrder = -1; this.scene.add(this.sky);
@@ -35,14 +35,14 @@ export class Planet {
     const id = LOOK[this.look].id, store = (this.materials[this.look] ??= {}); if (store[kind]) return store[kind];
     const make = (src, defines = {}, o = {}) => new THREE.ShaderMaterial({ vertexShader: src.vertex, fragmentShader: src.fragment, uniforms: this.u, defines: { LOOK: id, INKPX: '1.0', ...defines }, ...o });
     const flat = LOOK[this.look].flat ? { FLAT: 1 } : {}, glow = { transparent: true, depthWrite: false }, both = { side: THREE.DoubleSide, lights: true };
-    return (store[kind] = kind === 'solid' ? make(surface, flat, both) : kind === 'prop' ? make(surface, { ...flat, FADE: 1 }, both) : kind === 'leaf' ? make(surface, { ...flat, LEAF: 1, FADE: 1 }, { ...both, alphaToCoverage: true }) : kind === 'blade' ? make(surface, { BEND: 1 }, both) : kind === 'ground' ? make(surface, { ...flat, TERRAIN: 1 }, { lights: true })
-      : kind === 'water' ? make(water, {}, { transparent: true }) : kind === 'sky' ? make(sky, {}, { side: THREE.BackSide, depthWrite: false }) : kind === 'mote' ? make(mote, {}, glow) : kind === 'weather' ? make(weather, {}, glow) : kind === 'fireflies' ? make(fireflies, {}, { ...glow, blending: THREE.AdditiveBlending }) : make(beam, {}, { ...glow, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
+    return (store[kind] = kind === 'solid' ? make(surface, flat, both) : kind === 'prop' ? make(surface, { ...flat, FADE: 1 }, both) : kind === 'leaf' ? make(surface, { ...flat, LEAF: 1, FADE: 1 }, { ...both, alphaToCoverage: true }) : kind === 'blade' ? make(surface, { BEND: 1 }, both) : kind === 'ground' ? make(surface, { ...flat, TERRAIN: 1 }, { lights: true }) : kind === 'heaven' ? make(surface, { ...flat, HEAVEN: 1 }, both)
+      : kind === 'water' ? make(water, {}, { transparent: true }) : kind === 'sky' ? make(sky, {}, { side: THREE.BackSide, depthWrite: false }) : kind === 'mote' ? make(mote, {}, glow) : kind === 'streak' ? make(streak, {}, glow) : kind === 'aurora' ? make(aurora, {}, { ...glow, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }) : kind === 'weather' ? make(weather, {}, glow) : kind === 'fireflies' ? make(fireflies, {}, { ...glow, blending: THREE.AdditiveBlending }) : make(beam, {}, { ...glow, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
   }
 
   /** Rebuild for a new world, a new look, or both. */
   build(world, look, low = false) {
     const fresh = world !== this.world; if (fresh) { Object.values(this.grounds).flat().forEach((g) => g.dispose()); this.grounds = {}; }
-    this.world = world; this.look = look; const L = LOOK[look], R = world.radius, solid = this.material('solid');
+    this.world = world; this.look = look; const L = LOOK[look], R = world.radius, solid = this.material('prop'); // houses fade too when they stand in front of the traveler
     this.group.traverse((o) => { if (o.isInstancedMesh) o.dispose(); if (o.userData.own) o.geometry.dispose(); }); this.group.clear();
     if (L.film && !this.asked) { this.asked = true; const load = new THREE.TextureLoader(), put = (k, f) => load.load(`${import.meta.env.BASE_URL}ground/${f}.webp`, (t) => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; this.u[k].value = t; }, undefined, () => console.warn(`Ground texture ${f} did not load; the plain color is used.`)); put('uSand', 'coast_sand_05_diff'); put('uGravel', 'gravelly_sand_diff'); }
     const [land, sea] = (this.grounds[L.coarse ? 'coarse' : 'fine'] ??= this.terrain(L.coarse ? 26 : 74, L.coarse ? 22 : 56));
@@ -126,10 +126,11 @@ export class Planet {
   }
 
   /** Everything that moves by itself. */
-  update(dt, s, { hour, camera, walker, fire, beamOn, spin, gate = 0 }) {
+  update(dt, s, { hour, camera, walker, fire, beamOn, spin, gate = 0, gaze = 0 }) {
     const u = this.u, L = LOOK[s.look], R = this.world.radius, camp = this.world.sites.camp.dir; this.time += dt; const t = L.frames && !L.flat ? Math.floor(this.time * L.frames) / L.frames : this.time;
     const [, n] = tangents(camp), sun = u.uSun.value.copy(camp).applyAxisAngle(n, ((hour - 12) / 24) * Math.PI * 2).addScaledVector(n, 0.34).normalize();
     if (gate) { const side = V(1, 0, 0).applyQuaternion(camera.quaternion), from = camera.position.clone().normalize().addScaledVector(camera.up, 0.35).addScaledVector(side, 0.75).normalize(); sun.lerp(from, gate).normalize(); } // the title screen is always well lit
+    if (gaze) sun.lerp(walker.dir.clone().negate().addScaledVector(n, 0.12), gaze).normalize(); // the telescope always shows the night
     const wet = s.weather !== 'clear', gloom = (this.gloom = (this.gloom ?? 0) + ((wet ? 1 : 0) - (this.gloom ?? 0)) * (1 - Math.exp(-dt * 1.2)));
     u.uTime.value = t; u.uWind.value = s.calm ? s.wind * 0.35 : s.wind; u.uPower.value = this.power * (1 - gloom * 0.55); u.uOvercast.value = gloom; u.uRadius.value = R; u.uCam.value.copy(camera.position); u.uShake.value.w *= Math.exp(-dt * 3.2);
     this.sun.position.copy(sun).multiplyScalar(45); this.sun.shadow.radius = L.film ? 1.6 : L.id === 2 || L.id === 5 ? 0.6 : L.id === 3 ? 3.2 : 2.2; this.sun.shadow.bias = -0.0002; this.sun.shadow.normalBias = 0.035;

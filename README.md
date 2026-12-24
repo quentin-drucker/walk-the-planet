@@ -2,7 +2,7 @@
 
 A small round world to wander, with gravity that always pulls toward its middle. Walk over the horizon and you end up back where you started. One key redraws all of it, traveler and controls included, in a different art style.
 
-It is a toy, not a game. There are twelve fallen stars to find if you like looking for things, and nothing goes wrong if you don't. Built with three.js.
+It is a toy, not a game. There are twelve fallen stars to find, neighbors who could use a hand, and nothing goes wrong if you just wander. Built with three.js.
 
 ![One planet cut into seven slices, each drawn in a different style](docs/hero.webp)
 
@@ -19,17 +19,34 @@ It is a toy, not a game. There are twelve fallen stars to find if you like looki
 | ![Engraving](docs/engraving.webp) | ![The campfire at night](docs/night.webp) |
 | **Engraving:** black ink, one red | **And at night,** the campfire, lantern and lighthouse take over |
 
+## Things to do
+
+| | |
+|---|---|
+| ![Talking to Hazel the baker outside the house](docs/folk.webp) | ![A rabbit made of stars, seen through the telescope](docs/constellation.webp) |
+
+- **Find the twelve stars.** They are the main thread, and Gus the snail, who never stops walking, has seen most of them.
+- **Do a favor.** Seven neighbors each need something: berries, ducklings, bottles, a tune, a game of hide and seek. Everyone you help puts a new constellation in the sky, and helping them all ends in a party.
+- **Look up.** Moons, a ringed world, an asteroid belt, shooting stars to wish on, northern lights and a whale. A telescope tells you what you are looking at.
+- **Play.** Kick the ball, blow dandelions, ride warm air under the umbrella, or climb into a burrow and see where it comes out.
+
+Each look tells it differently: the moon has a sleeping face in Storybook, hangs on a string in Papercraft and has real craters in Realistic. The journal (J) keeps track of it all.
+
 ## Controls
 
 | Do this | To |
 |---|---|
-| W A S D, arrows, or click the ground | Walk |
-| Shift | Run |
+| W A S D or arrows | Walk |
+| Click | Walk there, around whatever is in the way. Click a person or a thing to go and use it |
+| Shift, or a double-click | Run |
 | Space | Jump. Hold it to float down under an umbrella |
 | Drag, scroll or pinch | Look around, zoom out to the whole planet |
-| E | Light the fire, switch the lighthouse, spin the mill |
+| E | Talk, or use what is in front of you |
+| J | Open the journal |
 | 1 to 7 | Change the look |
 | M, H, Esc | Sound, hide the controls, settings |
+
+The camera circles the traveler. Stand still for ten seconds and it drifts out to circle the whole planet, until you move again. The wait can be changed or turned off in the settings.
 
 On a phone, the left side of the screen is a walking stick, the right side looks around, and a button jumps.
 
@@ -50,14 +67,17 @@ npm install
 npm run dev
 ```
 
-`npm test` checks the planet generator, the walking and the saved settings. `npm run build` writes a static site to `dist`. It needs a browser with WebGL 2.
+`npm test` checks the planet generator, the walking, the way-finding, the favors and the saved settings. `npm run build` writes a static site to `dist`. It needs a browser with WebGL 2.
 
 ## How it works
 
 - **The planet** (`src/world.js`): hills, lakes, paths, buildings and stars all grow from one number, with no rendering in it, so the same number always gives the same planet.
 - **Walking** (`src/walker.js`): the traveler is a direction from the center plus a height. "Forward" is carried along the curve with every step, so there is no pole where the controls flip.
+- **Finding the way** (`src/path.js`): a click searches a net of points spread evenly over the planet, then pulls the route tight.
+- **Neighbors and favors** (`src/life.js`, `src/journey.js`, `src/story.js`): where everyone lives comes from the planet's number. What has been said and done is saved per planet.
+- **The sky** (`src/heavens.js`): everything above the clouds, with its own version in each look.
 - **The looks** (`src/looks.js`, `src/shaders.js`, `src/pipeline.js`): every surface stores a paint number instead of a color. A look decides the paints, how light falls on them, the shape of the leaves, and the final pass over the picture, such as brush strokes, ink or hatching.
-- **Sound** (`src/audio.js`): no recordings. Music is composed as you go, calmer at night, with drums that join in when you run and a different instrument for each look. Wind, waves, birds, crickets, fire and footsteps are synthesized too.
+- **Sound** (`src/audio.js`): no recordings. Music is composed as you go, calmer at night, with drums that join in when you run and a different instrument for each look. Wind, waves, birds, crickets, fire, footsteps and everyone's voice are synthesized too.
 - **Settings** (`src/settings.js`): one list drives the panel, the saved file, the checks on it and the reset.
 - **Resolution** drops by itself when the frame rate falls, and recovers later.
 
