@@ -3,7 +3,9 @@ import * as THREE from 'three';
 import { Parts } from './models.js';
 import { slot } from './looks.js';
 
-const V = (x, y, z) => new THREE.Vector3(x, y, z), SCARF = 9, basis = new THREE.Matrix4(), tmp = V(0, 0, 0), tmp2 = V(0, 0, 0);
+const V = (x, y, z) => new THREE.Vector3(x, y, z), SCARF = 9, basis = new THREE.Matrix4(), tmp = V(0, 0, 0), tmp2 = V(0, 0, 0), mid = V(0, 0, 0), bent = new THREE.Euler();
+/** Each trick: turns about x, y and z, how far the body leans forward, and how small it curls up. */
+const TRICK = { twirl: [0, 1, 0, 0, 0.08], flip: [1, 0, 0, 0, 0.24], back: [-1, 0, 0, 0, 0.2], roll: [1, 0, 0, 0, 0.4], spin: [0, 0, 1, 1.15, 0.05], leap: [0, 0, 0, 0.75, -0.06] };
 
 export class Traveler {
   constructor(material) {
@@ -39,13 +41,16 @@ export class Traveler {
     this.t += dt; this.blink -= dt; if (this.blink < -0.12) this.blink = 1.5 + Math.random() * 3.5;
     const tick = frames ? Math.floor(this.t * frames) : -1;
     if (!frames || tick !== this.last) { this.last = tick; const s = w.stride * Math.PI * 2, g = this.pace * (1 - this.air), idle = Math.sin(this.t * 1.9) * 0.012, run = Math.max(0, this.pace - 1);
-      const sq = 1 - w.squash + idle * (1 - Math.min(1, g)), lift = Math.abs(Math.sin(s)) * 0.045 * Math.min(1, g) * (calm ? 0.5 : 1);
+      const T = w.trick, [tx, ty, tz, lean, curl] = TRICK[T?.kind] ?? [0, 0, 0, 0, 0], p = Math.min(1, T?.t ?? 0), e = 6.2832 * (T?.kind === 'roll' ? p : p * p * (3 - 2 * p)), k = T ? Math.sin(Math.PI * p) ** 0.6 : 0;
+      const sq = (1 - w.squash) * (1 - curl * k) + idle * (1 - Math.min(1, g)), lift = Math.abs(Math.sin(s)) * 0.045 * Math.min(1, g) * (calm ? 0.5 : 1);
       this.body.scale.set(1 / Math.sqrt(sq), sq, 1 / Math.sqrt(sq)); this.body.position.y = lift + this.swim * (0.02 + Math.sin(this.t * 2.2) * 0.025);
       this.body.rotation.set(0.1 * g + run * 0.2 + this.swim * 0.35 * Math.min(1, this.pace + 0.3), Math.sin(s) * 0.07 * g, w.lean * 0.7 + Math.sin(s) * 0.035 * g + this.open * Math.sin(this.t * 2) * 0.06);
+      this.body.position.x = this.body.position.z = 0; if (T) { const r = this.body.rotation; bent.copy(r); r.set(r.x + tx * e + lean * k, r.y + ty * e, r.z + tz * e); this.body.position.add(mid.set(0, sq * 0.5, 0).applyEuler(bent)).sub(mid.set(0, sq * 0.5, 0).applyEuler(r)); } // turn about the middle, not the feet
       const swing = Math.sin(s) * (0.62 + run * 0.5) * Math.min(1, g), kick = Math.sin(this.t * 9) * 0.45 * this.swim, tuck = this.air * (1 - this.open);
       this.leg[0].rotation.x = swing + kick - tuck * 0.5 + this.open * Math.sin(this.t * 3) * 0.18; this.leg[1].rotation.x = -swing - kick + tuck * 0.35 - this.open * Math.sin(this.t * 3 + 0.6) * 0.18;
       this.leg[0].position.y = 0.25 + Math.max(0, Math.cos(s)) * 0.045 * g; this.leg[1].position.y = 0.25 + Math.max(0, -Math.cos(s)) * 0.045 * g;
       const paddle = Math.sin(this.t * 5) * 0.6 * this.swim; this.arm[0].rotation.set(-swing * 0.85 + paddle - this.swim * 0.9, 0, -0.16 - tuck * 1.25 - this.open * 0.7 - run * 0.15); this.arm[1].rotation.set((swing * 0.85 - paddle - this.swim * 0.9) * (1 - this.open), 0, (0.16 + tuck * 1.25 + run * 0.15) * (1 - this.open) + this.open * 2.95);
+      if (T) { const c = curl > 0.15 ? k : 0, far = lean ? k : 0; this.leg.forEach((l, i) => { l.rotation.x += (-1.5 - l.rotation.x) * c + (0.5 + i * 0.25 - l.rotation.x) * far; }); this.arm.forEach((a, i) => { const s = i ? 1 : -1; a.rotation.x += (-1.5 - a.rotation.x) * c + (-2.7 - a.rotation.x) * far; a.rotation.z += (s * 0.1 - a.rotation.z) * Math.max(c, far) + (T.kind === 'twirl' ? s * 1.3 * k : 0); }); }
       this.head.rotation.set(-0.08 * g - run * 0.14 - this.swim * 0.3 + tuck * -Math.sign(w.vy) * 0.16, Math.sin(this.t * 0.45) * 0.28 * (1 - Math.min(1, g)) * (1 - this.air), -Math.sin(s) * 0.03 * g);
       this.eyes.scale.y = this.blink < 0 ? 0.12 : 1; this.umbrella.visible = this.open > 0.03; this.umbrella.scale.set(0.2 + this.open * 0.8, 0.6 + this.open * 0.4, 0.2 + this.open * 0.8); this.lantern.rotation.set(Math.sin(s * 2) * 0.25 * g, 0, Math.sin(this.t * 1.3) * 0.08); }
     this.root.updateMatrixWorld(true); this.trail(dt, w, time, wind);

@@ -5,7 +5,8 @@ import { populate, snailAt, toward } from './life.js';
 import { Ball, follow } from './toys.js';
 import { company, bodies } from './folk.js';
 import { Heavens } from './heavens.js';
-import { FAVORS, Journey, NAMES, loadJourney, saveJourney } from './journey.js';
+import { FAVORS, Journey, JOBS, NAMES, loadJourney, saveJourney } from './journey.js';
+import { loadGuide, saveGuide } from './guide.js';
 import { LOOK, slot } from './looks.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), M = new THREE.Matrix4(), M2 = new THREE.Matrix4(), Q = new THREE.Quaternion(), ONE = V(1, 1, 1), pick = (a) => a[Math.floor(Math.random() * a.length)], ease = (rate, dt) => 1 - Math.exp(-rate * dt);
@@ -19,9 +20,9 @@ const WISHED = { fireworks: 'Your wish went up with a bang.', petals: 'Your wish
 const LABEL = { scope: 'Look through the telescope', wish: 'Make a wish' };
 
 export class Story {
-  /** app: { s, ui, sound, planet, camera, state, warp(dir, look), rebuild(), walker() } */
+  /** app: { s, ui, sound, planet, camera, state, warp(dir, look), rebuild(), walker(), lookUp(dir) } */
   constructor(app) {
-    Object.assign(this, app); this.sets = {}; this.skies = {}; this.group = new THREE.Group(); this.planet.scene.add(this.group); this.heavens = new Heavens(this.planet); this.t = 0; this.close = 0; this.gazing = false; this.gaze = 0; this.air = 0; this.wish = 0; this.light = 0; this.show = 0; this.rain = 0; this.party = 0;
+    Object.assign(this, app); this.sets = {}; this.skies = {}; this.group = new THREE.Group(); this.planet.scene.add(this.group); this.heavens = new Heavens(this.planet); this.t = 0; this.close = 0; this.gazing = false; this.gaze = 0; this.air = 0; this.wish = 0; this.light = 0; this.show = 0; this.rain = 0; this.party = 0; this.guide = loadGuide(); this.call = 1.5;
   }
 
   // ---------------------------------------------------------------- setting up
@@ -97,23 +98,35 @@ export class Story {
 
   // ---------------------------------------------------------------- talking
   speak(name) {
-    const c = this.who[name], w = this.walker(), said = this.journey.talk(name, { look: this.look, hint: this.journey.hint(this.world, c.dir) }); this.open(c, said.lines, said.then); w.face.copy(toward(w.dir, c.dir)); this.keep();
+    const c = this.who[name], w = this.walker(); if (name === 'fern') this.journey.met.add(name); const said = name === 'fern' ? this.guide.talk() : this.journey.talk(name, { look: this.look, hint: this.journey.hint(this.world, c.dir) }); this.open(c, said.lines, said.then); w.face.copy(toward(w.dir, c.dir)); this.keep();
   }
   open(c, lines, then) { this.talk = { c, lines, then, i: 0, shown: 0, held: 0 }; this.sound.play('hello', { who: c.name, pan: this.pan(c.dir) }); this.line(); }
-  line() { const t = this.talk; t.shown = 0; t.wait = 0.12; this.ui.speech({ name: NAMES[t.c.name], job: FAVORS[t.c.name]?.job ?? 'snail, passing through', text: t.lines[t.i], more: t.i < t.lines.length - 1 }); }
+  line() { const t = this.talk; t.shown = 0; t.wait = 0.12; this.ui.speech({ name: NAMES[t.c.name], job: JOBS[t.c.name], text: t.lines[t.i], more: t.i < t.lines.length - 1 }); }
   next() { const t = this.talk; if (t.shown < t.lines[t.i].length) { t.shown = 1e3; this.ui.typed(1e3); return; } this.sound.play('tap'); if (++t.i < t.lines.length) this.line(); else this.end(); }
   /** Closes the conversation. What it starts still happens when you walk off halfway. */
   end() {
-    const t = this.talk; if (!t) return; this.talk = null; this.ui.speech(null); const name = t.c.name, F = FAVORS[name];
+    const w = this.walker(), t = this.talk; if (!t) return; this.talk = null; this.ui.speech(null); const name = t.c.name, F = FAVORS[name];
     if (t.then === 'start') { this.sound.play('quest'); this.latest = name; if (name === 'luma') this.hide(); if (name === 'quill') this.play(); }
+    if (name === 'fern' && t.then) { this.learn(t.then); if (t.then === 'back') { this.sound.play('done'); t.c.hop = 2; this.ui.say('Every control is listed under the question mark.', 7000); } }
     if (t.then === 'again') { this.latest = name; if (name === 'quill') this.play(); }
     if (t.then === 'found') { if (this.journey.ready('luma')) this.appear(this.who.luma, this.who.luma.home); else this.hide(); }
     if (t.then === 'finish') {
-      this.sound.play('done'); t.c.hop = 2.4; this.puffs(this.at(t.c.dir, 0.8), t.c.dir, 30, { life: 1.4, size: 0.1 }, 1.6, 2.2); this.ui.say(name === 'moss' ? `The burrows are open, and ${F.sky} is in the sky.` : `A new constellation: ${F.sky}.`, 6000); for (let i = 0; i < 3; i++) this.heavens.fall(this.camera, { big: 1.3 }); if (name === 'quill') this.heavens.wished = 40; if (name === 'marigold') for (const d of this.ducks) d.hop = 2;
+      this.sound.play('done'); t.c.hop = 2.4; this.puffs(this.at(t.c.dir, 0.8), t.c.dir, 30, { life: 1.4, size: 0.1 }, 1.6, 2.2); const up = this.heavens.at[name]; this.ui.say(name === 'moss' ? `The burrows are open, and ${F.sky} is in the sky.` : `A new constellation: ${F.sky}.`, 8000, up.dot(w.dir) > 0.25 ? this.upward(up) : undefined); for (let i = 0; i < 3; i++) this.heavens.fall(this.camera, { big: 1.3 }); if (name === 'quill') this.heavens.wished = 40; if (name === 'marigold') for (const d of this.ducks) d.hop = 2;
       this.check();
     }
     this.track();
   }
+  // ---------------------------------------------------------------- the guide
+  /** Something Fern teaches was tried. `n` counts toward it; for jumps it is how many in a row. */
+  learn(id, n) {
+    const g = this.guide, was = g.now; if (was?.id !== id) return; const got = id === 'flip' ? g.chain(n) : g.did(id, n); if (!got) { if (id === 'flip') this.ui.lesson(g); return; }
+    saveGuide(g); if (was.cheer) { this.sound.play('got', { n: 1 + (g.i % 5), of: 9 }); this.who.fern.hop = 0.9; for (let i = 0; i < 3; i++) setTimeout(() => this.sound.babble('aeo'[i], { who: 'fern', pan: this.pan(this.who.fern.dir), loud: i === 0 }), 180 + i * 90); } this.ui.lesson(g, was.cheer);
+  }
+  skip(all) { if (all) this.guide.stop(); else { if (this.guide.now?.id === 'walk') this.guide.next(); this.guide.next(); } saveGuide(this.guide); this.ui.lesson(this.guide); this.sound.play('tap'); }
+  tour() { this.guide.go('look'); saveGuide(this.guide); this.ui.lesson(this.guide); }
+  /** The button in a message that turns the view to something overhead. */
+  upward(dir) { return ['Look up', () => this.lookUp(dir)]; }
+
   typing(dt) {
     const t = this.talk, text = t.lines[t.i]; if (this.gap(t.c.dir) > t.c.solid.r + 2.4) return this.end(); if (t.shown >= text.length || (t.wait -= dt) > 0) return;
     const before = Math.floor(t.shown); t.shown = Math.min(text.length, t.shown + dt * (t.c.name === 'gus' || t.c.name === 'quill' ? 24 : 34)); const now = Math.floor(t.shown); if (now === before) return; this.ui.typed(now); const ch = text[now - 1];
@@ -148,7 +161,7 @@ export class Story {
   restart() { const old = this.journey.save(), begin = (data) => { this.journey = new Journey(data); this.enter(this.world); this.rebuild(); this.keep(); }; begin(null); return () => begin(old); }
 
   // ---------------------------------------------------------------- wishes
-  grant() { this.wish = 0; const w = pick(WISHES.filter((k) => k !== this.last)); this.last = w; this.sound.play('wish'); this.ui.say(WISHED[w], 5000); const me = this.walker(); this.puffs(this.at(me.dir, 0.9), me.dir, 24, { life: 1.3 }, 1, 2.6); if (w === 'fireworks') this.show = 8; if (w === 'petals') this.rain = 14; if (w === 'light') this.light = 22; if (w === 'aurora') this.heavens.wished = 45; if (w === 'shower') this.heavens.left = 24; }
+  grant() { this.wish = 0; const w = pick(WISHES.filter((k) => k !== this.last)); this.last = w; this.sound.play('wish'); this.ui.say(WISHED[w], 6000, ['fireworks', 'aurora', 'shower'].includes(w) ? this.upward() : undefined); const me = this.walker(); this.puffs(this.at(me.dir, 0.9), me.dir, 24, { life: 1.3 }, 1, 2.6); if (w === 'fireworks') this.show = 8; if (w === 'petals') this.rain = 14; if (w === 'light') this.light = 22; if (w === 'aurora') this.heavens.wished = 45; if (w === 'shower') this.heavens.left = 24; }
   firework() { const w = this.walker(), [t, b] = tangents(w.dir), a = Math.random() * 6.3, out = V().addScaledVector(w.look, 5 + Math.random() * 4).addScaledVector(t, Math.cos(a) * 3).addScaledVector(b, Math.sin(a) * 3), at = this.at(w.dir, 4 + Math.random() * 2).add(out), color = pick(['star', 'petal', 'umbrella', 'petal2', 'light', 'petal3']), n = this.s.calm ? 14 : 34; for (let i = 0; i < n; i++) { const y = 1 - (2 * (i + 0.5)) / n, q = Math.sqrt(1 - y * y), v = V(Math.cos(i * 2.4) * q, y, Math.sin(i * 2.4) * q).multiplyScalar(3.4 + Math.random() * 0.5); this.planet.puff(at, v, { life: 1.5, size: 0.17, color, shape: 3, drag: 1.7, fall: 0.9 }); } this.sound.play('firework', { pan: this.pan(at.clone().normalize()) }); }
 
   // ---------------------------------------------------------------- every frame
@@ -160,7 +173,7 @@ export class Story {
     if (this.show > 0) { this.show -= dt; if ((this.bang = (this.bang ?? 0) - dt) < 0) { this.bang = 0.35 + Math.random() * 0.6; this.firework(); } }
     if (this.rain > 0) this.rain -= dt; const A = AIR[this.look], rate = this.rain > 0 ? 60 : live ? A.rate * Math.min(1.5, s.life) * (s.weather === 'clear' ? 1 : 0.3) * (s.calm ? 0.4 : 1) : 0; this.air += rate * dt;
     while (this.air > 1) { this.air--; const [a, b] = tangents(w.dir), p = me.clone().addScaledVector(a, (Math.random() - 0.5) * 12).addScaledVector(b, (Math.random() - 0.5) * 12).addScaledVector(w.dir, (this.rain > 0 ? 2.5 : 0.2) + Math.random() * 3), v = a.clone().multiplyScalar(0.25 * s.wind).addScaledVector(b, (Math.random() - 0.5) * 0.4); P.puff(p, v, { life: 3.5 + Math.random() * 2, size: this.rain > 0 ? 0.11 : A.size * (0.7 + Math.random() * 0.6), color: pick(this.rain > 0 ? ['petal', 'petal2', 'petal3'] : A.colors), shape: this.rain > 0 ? 1 : A.shape, fall: this.rain > 0 ? 0.8 : A.fall, drag: 0.5, alpha: A.shape === 0 ? 0.6 : 0.85 }); }
-    this.heavens.update(dt, { s, camera: this.camera, hour, journey: j, gaze: this.gaze, live, on: { meteor: (big) => { sound.play('meteor', { big }); if (big && !this.talk && !this.gazing) this.wish = 8; }, shower: () => { sound.play('meteor', { big: true }); this.ui.say('A meteor shower! Look up.', 4500); }, rogue: () => sound.play('rogue') } });
+    this.heavens.update(dt, { s, camera: this.camera, hour, journey: j, gaze: this.gaze, live, on: { meteor: (big) => { sound.play('meteor', { big }); if (big && !this.talk && !this.gazing) this.wish = 8; }, shower: () => { sound.play('meteor', { big: true }); this.ui.say('A meteor shower!', 7000, this.upward()); }, rogue: () => sound.play('rogue') } });
     if (this.gazing) { const n = this.heavens.named(this.camera, (k) => (k === 'lantern' ? j.stars.size === 12 : j.done(k))); if (n?.key !== this.named) { this.named = n?.key; if (n) sound.play('tick'); this.ui.caption(n && (n.done ? n.name : n.key === 'lantern' ? `Something with twelve stars in it. You have ${j.stars.size}.` : 'Some stars with nothing between them yet')); } }
   }
 
@@ -181,6 +194,7 @@ export class Story {
 
   folk(dt, t, w, live, day) {
     const R = this.world.radius, j = this.journey, dance = this.party > 0;
+    if (live && this.guide.now && this.s.hints) { const f = this.who.fern, gap = this.gap(f.dir); if (gap < 1.9) this.learn('walk'); else if (this.guide.now.id === 'walk' && (this.call -= dt) < 0) { this.call = 4.5; f.hop = 1.1; this.sound.play('hello', { who: 'fern', pan: this.pan(f.dir) }); } } // hello, over here
     for (const c of this.cast) {
       const talking = this.talk?.c === c, gap = this.gap(c.dir), hiding = c.name === 'luma' && this.hiding();
       if (c.name === 'gus' && !dance && !talking && gap > 1.6) { this.snail += dt; const p = snailAt(this.world, this.snail); c.dir.copy(p.dir); c.rest.copy(p.face); c.home.copy(p.dir); }
@@ -190,7 +204,7 @@ export class Story {
       c.root.visible = this.seen(p.clone().addScaledVector(c.dir, c.tall)); if (!c.root.visible || !this.step) continue;
       const slow = c.name === 'bo' ? 0.6 : c.name === 'gus' ? 0.5 : 1, jump = c.hop > 0 || dance ? Math.abs(Math.sin((dance ? t * 5.6 + c.phase : c.hop * 11) * slow)) * (c.name === 'gus' ? 0.05 : 0.17) * (this.s.calm ? 0.4 : 1) : 0, breathe = Math.sin(t * 2.1 * slow + c.phase) * 0.018, sq = 1 + breathe - c.nod * 0.045 + (jump ? 0.05 : 0) + (c.name === 'gus' && !talking && gap > 1.6 ? Math.sin(t * 2.4) * 0.05 : 0);
       this.stand(c.root, c.dir, R + h - 0.015, c.face, c.size); c.body.position.y = jump; c.body.scale.set(1 / Math.sqrt(sq), sq, 1 / Math.sqrt(sq)); c.body.rotation.z = Math.sin((dance ? t * 5.6 : t * 1.05) * slow + c.phase) * (dance ? 0.12 : 0.025); c.head.rotation.set((greet ? clamp((c.tall - 0.85) * 0.35, -0.25, 0.4) : 0) + c.nod * 0.12, c.name === 'gus' ? c.turn * 0.35 : c.turn, Math.sin(t * 1.3 + c.phase) * 0.05 + (talking ? Math.sin(t * 3) * 0.06 : 0)); c.eyes.scale.y = c.blink < 0 ? 0.1 : 1; const eh = c.eyes.geometry; if (!eh.boundingBox) eh.computeBoundingBox(); c.eyes.position.y = c.blink < 0 ? (eh.boundingBox.min.y + eh.boundingBox.max.y) * 0.45 : 0;
-      const F = FAVORS[c.name], ready = F && j.active(c.name) && j.ready(c.name); c.mark.visible = !!F && live && !talking && !dance && !hiding && (j.favors[c.name].state === 'new' || ready); if (c.mark.visible) { c.mark.position.y = c.tall + 0.2 + Math.abs(Math.sin(t * (ready ? 4.2 : 2.3))) * 0.09; c.mark.rotation.y = t * 1.6; }
+      const F = FAVORS[c.name], ready = F && j.active(c.name) && j.ready(c.name); c.mark.visible = live && !talking && !dance && !hiding && (F ? j.favors[c.name].state === 'new' || ready : c.name === 'fern' && this.guide.waiting); if (c.mark.visible) { c.mark.position.y = c.tall + 0.2 + Math.abs(Math.sin(t * (ready ? 4.2 : 2.3))) * 0.09; c.mark.rotation.y = t * 1.6; }
     }
   }
 

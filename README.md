@@ -19,6 +19,14 @@ It is a toy, not a game. There are twelve fallen stars to find, neighbors who co
 | ![Engraving](docs/engraving.webp) | ![The campfire at night](docs/night.webp) |
 | **Engraving:** black ink, one red | **And at night,** the campfire, lantern and lighthouse take over |
 
+## Your first minutes
+
+Fern, a small fox, is waiting by the campfire. She teaches the moves one at a time and explains what the stars are about, then leaves the rest for you to find. Skip any step, or all of them. **Controls** (?) at the top of the screen lists every key, and lets you practice with her again.
+
+| | |
+|---|---|
+| ![Fern the fox saying hello](docs/fern.webp) | ![Every control on one page](docs/controls.webp) |
+
 ## Things to do
 
 | | |
@@ -40,15 +48,20 @@ Each look tells it differently: the moon has a sleeping face in Storybook, hangs
 | Click | Walk there, around whatever is in the way. Click a person or a thing to go and use it |
 | Shift, or a double-click | Run |
 | Space | Jump. Hold it to float down under an umbrella |
+| Space, Space, Space | Jump again just as you land: each one goes higher, and the third is a somersault |
+| Q, or right-click | Roll. In the air it is a dash, once per flight |
+| Q, then Space | A long leap |
+| Space, right after turning back | A backflip |
 | Drag, scroll or pinch | Look around, zoom out to the whole planet |
+| R, or drag upward | Look up at the sky |
 | E | Talk, or use what is in front of you |
 | J | Open the journal |
 | 1 to 7 | Change the look |
-| M, H, Esc | Sound, hide the controls, settings |
+| M, H, Esc, ? | Sound, hide everything but the view, settings, all controls |
 
 The camera circles the traveler. Stand still for ten seconds and it drifts out to circle the whole planet, until you move again. The wait can be changed or turned off in the settings.
 
-On a phone, the left side of the screen is a walking stick, the right side looks around, and a button jumps.
+On a phone, the left side of the screen is a walking stick, the right side looks around, and two buttons jump and roll.
 
 ## Settings
 
@@ -67,7 +80,7 @@ npm install
 npm run dev
 ```
 
-`npm test` checks the planet generator, the walking, the way-finding, the favors and the saved settings. `npm run build` writes a static site to `dist`. It needs a browser with WebGL 2.
+`npm test` checks the planet generator, the walking, the way-finding, the favors, Fern's lessons and the saved settings. `npm run build` writes a static site to `dist`. It needs a browser with WebGL 2.
 
 ## How it works
 
@@ -75,6 +88,8 @@ npm run dev
 - **Walking** (`src/walker.js`): the traveler is a direction from the center plus a height. "Forward" is carried along the curve with every step, so there is no pole where the controls flip.
 - **Finding the way** (`src/path.js`): a click searches a net of points spread evenly over the planet, then pulls the route tight.
 - **Neighbors and favors** (`src/life.js`, `src/journey.js`, `src/story.js`): where everyone lives comes from the planet's number. What has been said and done is saved per planet.
+- **Fern's lessons** (`src/guide.js`): a list of things to try, each finished by doing it.
+- **Looking up:** below the horizon the camera stays low behind the traveler and tips back instead of sinking, so it never goes underground. It also rises over a hill that is in the way.
 - **The sky** (`src/heavens.js`): everything above the clouds, with its own version in each look.
 - **The looks** (`src/looks.js`, `src/shaders.js`, `src/pipeline.js`): every surface stores a paint number instead of a color. A look decides the paints, how light falls on them, the shape of the leaves, and the final pass over the picture, such as brush strokes, ink or hatching.
 - **Sound** (`src/audio.js`): no recordings. Music is composed as you go, calmer at night, with drums that join in when you run and a different instrument for each look. Wind, waves, birds, crickets, fire, footsteps and everyone's voice are synthesized too.

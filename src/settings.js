@@ -55,7 +55,7 @@ export const SECTIONS = [
   { id: 'comfort', name: 'Comfort', items: [
     pick('quality', 'Picture quality', 'auto', { auto: 'Automatic', low: 'Low', medium: 'Medium', high: 'High' }),
     toggle('calm', 'Reduce motion', false),
-    toggle('hints', 'Show hints', true),
+    toggle('hints', 'Show Fern’s tips', true),
   ] },
 ];
 export const ITEMS = Object.fromEntries(SECTIONS.flatMap((s) => s.items).map((i) => [i.key, i]));

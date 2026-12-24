@@ -16,7 +16,7 @@ const BANDS = {
 const DAY = [[50, [0, 7, 14, 16, 21]], [47, [0, 7, 10, 15, 19]], [43, [0, 7, 11, 16, 21]], [45, [0, 7, 14, 17, 21]], [50, [0, 7, 14, 16, 21]], [54, [0, 7, 10, 15, 19]], [43, [0, 7, 14, 16, 23]], [45, [0, 7, 12, 14, 16]]];
 const NIGHT = [[47, [0, 7, 10, 14, 19]], [43, [0, 7, 11, 14, 19]], [40, [0, 7, 10, 14, 15]], [42, [0, 7, 10, 12, 15]], [47, [0, 7, 10, 14, 19]], [43, [0, 7, 11, 16, 18]], [50, [0, 7, 14, 16, 21]], [45, [0, 7, 14, 17, 21]]];
 // how each villager sounds: pitch, how much it wanders, how long a syllable is, how bright
-const VOICES = { hazel: [74, 4, 0.052, 1.15], moss: [55, 3, 0.07, 0.8], quill: [62, 2, 0.1, 0.9], otto: [52, 5, 0.068, 0.95], bo: [43, 3, 0.11, 0.7], marigold: [70, 6, 0.058, 1.1], luma: [82, 6, 0.05, 1.3], gus: [48, 2, 0.13, 0.75] };
+const VOICES = { hazel: [74, 4, 0.052, 1.15], moss: [55, 3, 0.07, 0.8], quill: [62, 2, 0.1, 0.9], otto: [52, 5, 0.068, 0.95], bo: [43, 3, 0.11, 0.7], marigold: [70, 6, 0.058, 1.1], luma: [82, 6, 0.05, 1.3], gus: [48, 2, 0.13, 0.75], fern: [67, 6, 0.056, 1.05] };
 // two mouth shapes for each vowel, in hertz
 const MOUTH = { a: [820, 1250], e: [520, 1900], i: [330, 2350], o: [480, 880], u: [350, 700] };
 const SCALE = [62, 64, 66, 69, 71, 74, 76, 78, 81, 83, 86];
@@ -95,7 +95,9 @@ export class Sound {
     if (!this.ctx || !this.on || this.ctx.state !== 'running') return; const t = this.ctx.currentTime + 0.002, r = 0.88 + Math.random() * 0.24, v = o.level ?? 1, pan = o.pan ?? 0, H = (f, level, decay, x) => this.hiss(t, { f: f * r, level: level * v, decay, pan, ...x }), T = (f, level, decay, x) => this.tone(t, { f: f * r, level: level * v, decay, pan, ...x });
     switch (name) {
       case 'step': { const s = o.on; if (s === 'grass') { H(1500, 0.085, 0.024, { q: 0.6 }); H(4200, 0.028, 0.03, { q: 0.5 }); } else if (s === 'sand') H(850, 0.13, 0.04, { q: 0.5, attack: 0.012 }); else if (s === 'snow') { H(620, 0.15, 0.03, { q: 1.4, attack: 0.01 }); H(2700, 0.05, 0.03, { attack: 0.02 }); } else if (s === 'rock') { H(2300, 0.1, 0.008, { q: 1.6 }); T(330, 0.04, 0.012); } else if (s === 'water') { H(900, 0.13, 0.045, { q: 0.8, to2: 420 }); } else { H(700, 0.12, 0.018, { q: 0.8 }); H(3100, 0.03, 0.014); } T(95, 0.085, 0.02, { to2: 60 }); break; }
-      case 'jump': T(250, 0.085, 0.045, { to2: 520, glide: 0.11, type: 'triangle' }); H(900, 0.04, 0.04, { to2: 2200 }); break;
+      case 'jump': { const k = [1, 1, 1.19, 1.5][o.chain ?? 0]; T(250 * k, 0.085, 0.045 * k, { to2: 520 * k, glide: 0.11 * k, type: 'triangle' }); H(900, 0.04, 0.04, { to2: 2200 }); if (['flip', 'back', 'leap'].includes(o.trick)) { H(600, 0.11, 0.16, { to2: 2600, q: 0.9, attack: 0.08 }); [74, 78, 81].forEach((n, i) => this.voice(t + 0.05 + i * 0.06, n - (BANDS[this.band].up ?? 0) / 2, 0.24, 0.22, this.band, this.effects, this.space)); } break; }
+      case 'roll': H(380, 0.34, 0.12, { to2: 900, q: 0.7, attack: 0.03 }); for (let i = 0; i < 3; i++) this.tone(t + 0.03 + i * 0.09, { f: 130 - i * 12, to2: 80, glide: 0.04, level: 0.15 * v, decay: 0.025, pan }); break;
+      case 'dash': H(700, 0.42, 0.11, { to2: 3200, q: 0.8, attack: 0.02 }); T(330, 0.09, 0.07, { to2: 760, glide: 0.12, type: 'triangle' }); break;
       case 'land': T(120, 0.12 + 0.03 * Math.min(6, o.hit), 0.05, { to2: 48, glide: 0.09 }); H(650, 0.05 + 0.02 * Math.min(6, o.hit), 0.04, { q: 0.6 }); break;
       case 'open': H(700, 0.18, 0.045, { to2: 2300, q: 0.8 }); T(180, 0.09, 0.03, { to2: 300 }); break;
       case 'close': H(1700, 0.07, 0.03, { to2: 600 }); break;

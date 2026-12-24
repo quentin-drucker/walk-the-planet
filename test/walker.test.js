@@ -11,7 +11,7 @@ test('walking anywhere for a long time stays on the planet with sound directions
   for (const seed of seeds) {
     const world = new World({ seed }), w = new Walker(world, world.sites.camp.dir), rnd = random(seed);
     let input = { x: 0, y: 1, run: true };
-    run(w, 60, (t) => { if (rnd() < 0.03) input = { x: rnd() * 2 - 1, y: rnd() * 2 - 1, run: rnd() < 0.5, hold: rnd() < 0.5 }; w.turn(rnd() * 0.02); return { ...input, jump: rnd() < 0.02 }; });
+    run(w, 60, (t) => { if (rnd() < 0.03) input = { x: rnd() * 2 - 1, y: rnd() * 2 - 1, run: rnd() < 0.5, hold: rnd() < 0.5 }; w.turn(rnd() * 0.02); return { ...input, jump: rnd() < 0.05, roll: rnd() < 0.03 }; });
     assert.ok(Math.abs(w.dir.length() - 1) < 1e-6 && Math.abs(w.look.length() - 1) < 1e-6);
     assert.ok(Math.abs(w.look.dot(w.dir)) < 1e-6 && Math.abs(w.face.dot(w.dir)) < 1e-6);
     assert.ok(w.alt >= w.floor() - 0.05 && w.alt < 12);
@@ -36,3 +36,24 @@ test('landing on a mushroom launches you high enough for its star', () => {
   for (let i = 0; i < 240; i++) { boing = w.step(1 / 60, still).some((e) => e.type === 'boing') || boing; if (boing) top = Math.max(top, w.alt); }
   assert.ok(boing); assert.ok(top + 0.6 > star.h - 0.7, `${top} reaches ${star.h}`);
 });
+
+/** Follow a script of key presses, [time, key], from a flat open spot, and note every jump, how high it went and what trick it was. */
+function moves(keys, input = still, seconds = 6) {
+  const world = new World({ seed: 1, trees: 0 }), w = new Walker(world, world.sites.stones.dir), out = [], left = keys.slice(); let now = null, base = 0;
+  for (let t = 0; t < seconds; t += 1 / 60) {
+    const k = left[0]?.[0] === 'land' ? (w.grounded && now === null ? left.shift()[1] : null) : left[0]?.[0] <= t ? left.shift()[1] : null;
+    for (const e of w.step(1 / 60, { ...(typeof input === 'function' ? input(t) : input), hold: k === 'jump', jump: k === 'jump', roll: k === 'roll' })) { if (e.type === 'jump') { base = w.alt; now = { ...e, top: 0, from: w.dir.clone() }; out.push(now); } else if (e.type === 'roll' || e.type === 'dash') out.push({ type: e.type, speed: w.speed }); if (now && ['land', 'splash'].includes(e.type)) { now.far = now.from.distanceTo(w.dir) * world.radius; now = null; } }
+    if (now) now.top = Math.max(now.top, w.alt - base);
+  }
+  return out;
+}
+test('three jumps in rhythm end in a somersault, each higher than the last', () => {
+  const j = moves([[0, 'jump'], ['land', 'jump'], ['land', 'jump'], ['land', 'jump']]); assert.deepEqual(j.map((e) => e.trick ?? null), [null, 'twirl', 'flip', null]);
+  assert.ok(j[2].top > j[1].top * 1.2 && j[1].top > j[0].top, j.map((e) => e.top.toFixed(2)).join());
+  assert.deepEqual(moves([[0, 'jump'], [2, 'jump'], [4, 'jump']]).map((e) => e.trick ?? null), [null, null, null], 'a pause breaks the rhythm');
+});
+test('a roll is quick, and a jump out of it goes far', () => {
+  const ahead = { x: 0, y: 1, run: true }, far = moves([[1, 'roll'], [1.15, 'jump']], ahead, 3), plain = moves([[1, 'jump']], ahead, 3); assert.equal(far[0].type, 'roll'); assert.ok(far[0].speed > 7); assert.equal(far[1].trick, 'leap'); assert.ok(far[1].far > plain[0].far * 1.4, `${far[1].far} vs ${plain[0].far}`);
+});
+test('turning back sharply makes the next jump a backflip', () => { const [j] = moves([[1.05, 'jump']], (t) => ({ x: 0, y: t < 1 ? 1 : -1, run: true }), 3); assert.equal(j.trick, 'back'); });
+test('there is one dash per flight', () => { assert.deepEqual(moves([[0, 'jump'], [0.15, 'roll'], [0.68, 'roll']], still, 1).map((e) => e.type).slice(0, 2), ['jump', 'dash']); const w = new Walker(new World({ seed: 1 }), new Vector3(0, 1, 0)); w.alt += 9; w.grounded = false; let n = 0; for (let i = 0; i < 70 && !w.grounded; i++) n += w.step(1 / 60, { ...still, roll: true }).filter((e) => e.type === 'dash').length; assert.equal(n, 1); });
